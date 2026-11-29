@@ -40,6 +40,10 @@ Add every dependency and plugin through `gradle/libs.versions.toml`, never as an
     ./gradlew build              # compile, unit tests, lint
     ./gradlew testDebugUnitTest  # unit tests only
     ./gradlew assembleDebug      # debug APK
+    ./gradlew spotlessApply      # format Kotlin and Gradle scripts (ktlint)
+    ./gradlew spotlessCheck      # verify formatting, run by CI
+
+Run `spotlessApply` before every commit. ktlint settings live in `.editorconfig`. After editing them, run `./gradlew --stop` first, since the Gradle daemon caches the parsed file.
 
 ## Data rules
 
@@ -105,5 +109,5 @@ The design system is `docs/design-system.md` (Waypoint — Terracotta & Slate). 
 
 - One issue per branch and PR. Reference it with `Closes #N`.
 - Branch names: `<type>/<issue>-<short-slug>`, e.g. `feat/11-room-database`.
-- `./gradlew build` must pass before opening a PR.
+- `./gradlew spotlessCheck build` must pass before opening a PR.
 - Don't merge PRs. The owner reviews and merges.
