@@ -63,6 +63,10 @@ Implement in small, testable increments. Avoid large rewrites unless an issue as
 
 Don't add comments that describe the change you made. The code should explain what it does. Only comment when something was a guess or needs a developer's attention.
 
+### Logging
+
+Log with Timber, never `android.util.Log` or `println`. A tree is only planted in debug builds, so release builds log nothing. Never log task contents or anything a user typed.
+
 ### Tests
 
 New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes (e.g. a fake repository) over mocks for ViewModel tests. Use an in-memory Room database under Robolectric for DAO tests.
