@@ -129,11 +129,14 @@ jobs:
         with:
           script: |
             // Adding the label again then triggers a fresh review.
-            await github.rest.issues
-              .removeLabel({
+            try {
+              await github.rest.issues.removeLabel({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.payload.pull_request.number,
                 name: 'codex-review',
               })
-              .catch(() => {})
+            } catch (error) {
+              // 404: the label wasn't on the PR (e.g. the review ran because the PR was opened).
+              if (error.status !== 404) throw error
+            }
