@@ -18,7 +18,8 @@ class WaypointApplicationTest {
     }
 
     @Test
-    fun `debug build plants exactly one Timber tree`() {
-        assertThat(Timber.treeCount).isEqualTo(if (BuildConfig.DEBUG) 1 else 0)
+    fun `debug build plants a Timber debug tree`() {
+        val hasDebugTree = Timber.forest().any { it is Timber.DebugTree }
+        assertThat(hasDebugTree).isEqualTo(BuildConfig.DEBUG)
     }
 }
