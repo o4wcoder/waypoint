@@ -63,6 +63,28 @@ Don't add comments that describe the change you made. The code should explain wh
 
 New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes (e.g. a fake repository) over mocks for ViewModel tests. Use an in-memory Room database under Robolectric for DAO tests.
 
+### Naming
+
+A name should tell a reader what a thing is or what it does for the user, without reading its body.
+
+- Name by meaning, not mechanism or type: `overdueTasks`, not `filteredList`; `taskCompleted`, not `stateChanged`.
+- Avoid words that fit anything: `data`, `info`, `item`, `result`, `value`, `temp`, `manager`, `helper`, `handle`, `process`, `update`.
+- Booleans read as yes/no questions: `isCompleted`, `hasDueDate`, `canUndo`.
+- Functions are verbs that say the outcome: `markTaskCompleted()`, not `toggle()`; `deleteCompletedTasks()`, not `clean()`.
+- Events and flows say what happened, in the past tense: `taskDeleted`, not `delete`.
+- Include the unit when a number has one: `reminderOffsetMinutes`, `createdAtMillis`.
+- When a change alters what something does, rename it in the same PR.
+- Short names are fine in tiny scopes (lambdas, loop indices).
+
+### Glossary
+
+Waypoint terms. Use these, and only for these meanings. Add a term in the same PR that introduces it.
+
+- **Task**: one thing the user wants to do. Not "todo" or "item" in code.
+- **Completed**: a task the user has marked done (`isCompleted`). Not "done", "checked" or "finished".
+- **Due date**: the date a task should be completed by. Optional. Stored as a date, not a timestamp.
+- **App Function**: a Waypoint action exposed to an on-device assistant through the Android App Functions API. The assistant is the **caller**.
+
 ### Compose UI
 
 - Composables hold very little business logic. The UI models passed to them should already be in their final form.
