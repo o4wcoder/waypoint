@@ -11,12 +11,14 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  submit:
+  submit-gradle-dependency-graph:
     name: Submit Gradle dependency graph
+    # A manual run from another branch would submit that branch's graph with a write token.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
