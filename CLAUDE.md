@@ -14,8 +14,9 @@ Prioritize maintainability, data integrity and small, incremental changes.
 
     waypoint/
     ├── app/            Android app module (package com.fourthwardai.waypoint)
+    ├── buildSrc/       Build checks (manifest security)
     ├── gradle/         Version catalog (libs.versions.toml) and wrapper
-    └── .github/        CI workflows and review agents (planned)
+    └── .github/        CI workflows
 
 Planned package layout inside `app/src/main/java/com/fourthwardai/waypoint/`:
 
@@ -121,6 +122,26 @@ The design system is `docs/design-system.md` (Waypoint — Terracotta & Slate). 
       uiModel.dueDateLabel?.let {
           Text(text = it)
       }
+
+## Security
+
+Waypoint is local-only, and the build enforces it: `verifyReleaseManifestSecurity` (part of `check`, defined in `buildSrc/`) fails if the merged release manifest requests a network permission or exports a component that isn't on its allowlist. Never get around it by allowlisting a component or permission without the owner agreeing in the PR.
+
+- **No network.** No `INTERNET` or network-state permissions, and no networking libraries.
+- **Database.** No `@RawQuery` and no SQL built from strings. Use Room `@Query` with bound parameters.
+- **Components.** Never export an activity, service, receiver or provider unless a permission protects it. The App Functions service is bound only through `android.permission.BIND_APP_FUNCTION_SERVICE`.
+- **App Functions.** Treat every caller as untrusted: an assistant can be prompt-injected.
+  - Validate and length-limit all inputs.
+  - Keep destructive functions narrow (one task by id, not "delete all").
+  - Return only what the caller needs.
+  - Never log arguments or task contents.
+- **Backups.** `data_extraction_rules.xml` includes only the Room database and DataStore files, and cloud backup requires end-to-end encryption. Update it when adding new storage, and never back up anything credential-like.
+- **CI workflows.**
+  - Pin actions by commit SHA, with the version in a comment.
+  - Keep `permissions:` least-privilege.
+  - Never use `pull_request_target` together with checking out PR code.
+  - Never interpolate `github.event.*` text into `run:` scripts.
+- **Secrets.** There are none today. If one is ever needed, it lives in `local.properties` or GitHub secrets, never in code. Secret scanning and push protection are on for this repo.
 
 ## Pull requests
 

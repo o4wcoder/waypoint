@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -50,6 +51,32 @@ android {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val verifyManifestSecurity = tasks.register<VerifyManifestSecurityTask>(
+            "verify${variant.name.replaceFirstChar(Char::uppercase)}ManifestSecurity",
+        ) {
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            forbiddenPermissions.set(
+                setOf(
+                    "android.permission.INTERNET",
+                    "android.permission.ACCESS_NETWORK_STATE",
+                    "android.permission.ACCESS_WIFI_STATE",
+                    "android.permission.CHANGE_NETWORK_STATE",
+                ),
+            )
+            allowedExportedComponents.set(
+                setOf(
+                    // Protected by android.permission.DUMP, which only the system and adb hold.
+                    "androidx.profileinstaller.ProfileInstallReceiver",
+                ),
+            )
+            verificationReport.set(layout.buildDirectory.file("reports/manifest-security/${variant.name}.txt"))
+        }
+        tasks.named("check") { dependsOn(verifyManifestSecurity) }
+    }
 }
 
 kotlin {
