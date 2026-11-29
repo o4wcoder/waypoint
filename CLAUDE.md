@@ -148,5 +148,5 @@ Waypoint is local-only, and the build enforces it: `verifyReleaseManifestSecurit
 - One issue per branch and PR. Reference it with `Closes #N`.
 - Branch names: `<type>/<issue>-<short-slug>`, e.g. `feat/11-room-database`.
 - `./gradlew spotlessCheck build` must pass before opening a PR.
-- Codex reviews each PR when it's opened or marked ready, and posts a comment. Add the `codex-review` label to get another review after pushing fixes. Treat its findings like any reviewer's: fix the real ones and say why the others don't apply.
+- Codex reviews each PR when it's opened or marked ready, and posts two comments: a bug review and a naming review against the Naming and Glossary sections. Add the `codex-review` label to get another review after pushing fixes. Treat its findings like any reviewer's: fix the real ones and say why the others don't apply.
 - Don't merge PRs. The owner reviews and merges.
