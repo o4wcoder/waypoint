@@ -50,7 +50,12 @@ Run `spotlessApply` before every commit. ktlint settings live in `.editorconfig`
 - Room is the source of truth. UI and ViewModels read data as `Flow`s from repositories, never from DAOs directly.
 - Repositories take their `CoroutineDispatcher` through injection (`@IoDispatcher` or `@DefaultDispatcher` from `di/DispatchersModule`). ViewModels don't switch dispatchers. Never use `Dispatchers.*` directly outside that module.
 - Entities stay in `data/local`. Map them to domain models at the repository boundary.
-- Never edit an existing database version's schema in place. Bump the version, add a migration and a migration test. Exported schemas in `app/schemas/` are committed.
+- Never edit an existing database version's schema in place. To change the schema:
+  1. Change the entities and bump `WaypointDatabase.VERSION`.
+  2. Build, then commit the newly exported `app/schemas/.../<version>.json`. Never edit or delete exported schemas.
+  3. Add a `Migration(old, new)` to `WaypointMigrations.ALL`, in order. Prefer `@AutoMigration` when Room can infer it.
+  4. Add a test in `WaypointMigrationsTest` that writes rows at the old version and reads them back after migrating. The existing tests already check that the chain has no gaps and that every version validates.
+- Schemas are added to debug assets only, so Robolectric's `MigrationTestHelper` can read them. Release builds don't include them.
 - Users' tasks must survive app updates. Never use `fallbackToDestructiveMigration`.
 
 ## Coding rules

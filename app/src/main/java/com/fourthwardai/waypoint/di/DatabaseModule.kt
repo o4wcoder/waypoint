@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.fourthwardai.waypoint.data.local.TaskDao
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
+import com.fourthwardai.waypoint.data.local.WaypointMigrations
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -20,7 +21,7 @@ object DatabaseModule {
         context,
         WaypointDatabase::class.java,
         WaypointDatabase.DATABASE_NAME,
-    ).build()
+    ).addMigrations(*WaypointMigrations.ALL).build()
 
     @Provides
     fun provideTaskDao(database: WaypointDatabase): TaskDao = database.taskDao()
