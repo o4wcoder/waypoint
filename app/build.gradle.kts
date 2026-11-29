@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.timber)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

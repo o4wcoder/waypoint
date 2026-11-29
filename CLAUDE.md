@@ -103,6 +103,7 @@ Waypoint terms. Use these, and only for these meanings. Add a term in the same P
 - **Task**: one thing the user wants to do. Not "todo" or "item" in code.
 - **Completed**: a task the user has marked done (`isCompleted`). Not "done", "checked" or "finished".
 - **Due date**: the date a task should be completed by. Optional. Stored as a date, not a timestamp.
+- **Theme preference**: the user's choice of System, Light or Dark appearance, stored in DataStore. Not "theme mode" or "night mode".
 - **App Function**: a Waypoint action exposed to an on-device assistant through the Android App Functions API. The assistant is the **caller**.
 
 ### Compose UI
