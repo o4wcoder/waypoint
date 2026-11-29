@@ -1,0 +1,80 @@
+# CLAUDE.md — Waypoint
+
+## Project overview
+
+**Waypoint** is an Android task manager (to-dos, task lists).
+
+- Local-only: no backend and no network access. The app must not request the `INTERNET` permission.
+- All data lives in a Room database on the device. Room is the single source of truth.
+- The repo description mentions LLM features. Those are future work: don't add network code until an issue asks for it.
+
+Prioritize maintainability, data integrity and small, incremental changes.
+
+## Repository layout
+
+    waypoint/
+    ├── app/            Android app module (package com.fourthwardai.waypoint)
+    ├── gradle/         Version catalog (libs.versions.toml) and wrapper
+    └── .github/        CI workflows and review agents (planned)
+
+Planned package layout inside `app/src/main/java/com/fourthwardai/waypoint/`:
+
+    data/local/     Room entities, DAOs, database, migrations
+    data/           Repository implementations
+    domain/         Domain models and repository interfaces
+    di/             Hilt modules
+    ui/             Compose theme and, later, screens and ViewModels
+
+## Stack
+
+- Kotlin (built into AGP 9), Jetpack Compose + Material 3
+- Hilt on KSP (never kapt)
+- Room for storage, DataStore for preferences
+- Coroutines and Flow
+- Tests: JUnit 4, Robolectric, MockK, AssertK, kotlinx-coroutines-test, Turbine
+
+Add every dependency and plugin through `gradle/libs.versions.toml`, never as an inline coordinate.
+
+## Commands
+
+    ./gradlew build              # compile, unit tests, lint
+    ./gradlew testDebugUnitTest  # unit tests only
+    ./gradlew assembleDebug      # debug APK
+
+## Data rules
+
+- Room is the source of truth. UI and ViewModels read data as `Flow`s from repositories, never from DAOs directly.
+- Repositories take their `CoroutineDispatcher` through injection. ViewModels don't switch dispatchers.
+- Entities stay in `data/local`. Map them to domain models at the repository boundary.
+- Never edit an existing database version's schema in place. Bump the version, add a migration and a migration test. Exported schemas in `app/schemas/` are committed.
+- Users' tasks must survive app updates. Never use `fallbackToDestructiveMigration`.
+
+## Coding rules
+
+### Small iterations
+
+Implement in small, testable increments. Avoid large rewrites unless an issue asks for one.
+
+### Comments
+
+Don't add comments that describe the change you made. The code should explain what it does. Only comment when something was a guess or needs a developer's attention.
+
+### Tests
+
+New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes (e.g. a fake repository) over mocks for ViewModel tests. Use an in-memory Room database under Robolectric for DAO tests.
+
+### Compose UI
+
+- Composables hold very little business logic. The UI models passed to them should already be in their final form.
+- Use nullability on a UI model field to control visibility: if a composable should not show, its data is null.
+
+      uiModel.dueDateLabel?.let {
+          Text(text = it)
+      }
+
+## Pull requests
+
+- One issue per branch and PR. Reference it with `Closes #N`.
+- Branch names: `<type>/<issue>-<short-slug>`, e.g. `feat/11-room-database`.
+- `./gradlew build` must pass before opening a PR.
+- Don't merge PRs. The owner reviews and merges.
