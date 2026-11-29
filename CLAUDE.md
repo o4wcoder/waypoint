@@ -150,3 +150,4 @@ Waypoint is local-only, and the build enforces it: `verifyReleaseManifestSecurit
 - `./gradlew spotlessCheck build` must pass before opening a PR.
 - Codex reviews each PR when it's opened or marked ready, and posts two comments: a bug review and a naming review against the Naming and Glossary sections. Add the `codex-review` label to get another review after pushing fixes. Treat its findings like any reviewer's: fix the real ones and say why the others don't apply.
 - Don't merge PRs. The owner reviews and merges.
+- `main` is protected: changes go through PRs, the `Format check, build, test and lint` check must pass (for admins too), and force pushes are blocked. Never try to work around it.
