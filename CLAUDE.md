@@ -50,6 +50,7 @@ Run `spotlessApply` before every commit. ktlint settings live in `.editorconfig`
 - Room is the source of truth. UI and ViewModels read data as `Flow`s from repositories, never from DAOs directly.
 - Repositories take their `CoroutineDispatcher` through injection (`@IoDispatcher` or `@DefaultDispatcher` from `di/DispatchersModule`). ViewModels don't switch dispatchers. Never use `Dispatchers.*` directly outside that module.
 - Entities stay in `data/local`. Map them to domain models at the repository boundary.
+- Read the current time from an injected `java.time.Clock`, never `System.currentTimeMillis()` or `Instant.now()`. Tests use `MutableClock`.
 - Never edit an existing database version's schema in place. To change the schema:
   1. Change the entities and bump `WaypointDatabase.VERSION`.
   2. Build, then commit the newly exported `app/schemas/.../<version>.json`. Never edit or delete exported schemas.
@@ -74,7 +75,7 @@ Log with Timber, never `android.util.Log` or `println`. A tree is only planted i
 
 ### Tests
 
-New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes (e.g. a fake repository) over mocks for ViewModel tests. Use an in-memory Room database under Robolectric for DAO tests.
+New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes over mocks for ViewModel tests: use `FakeTaskRepository` in `app/src/test/.../testing/`, and keep its behavior in step with `RoomTaskRepository`. Use an in-memory Room database under Robolectric for DAO tests.
 
 - Assertions use AssertK (`assertThat(x).isEqualTo(y)`), not JUnit `Assert`.
 - Collect Flows with Turbine (`flow.test { ... }`).

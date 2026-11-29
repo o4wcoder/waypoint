@@ -1,0 +1,77 @@
+package com.fourthwardai.waypoint.testing
+
+import com.fourthwardai.waypoint.domain.Task
+import com.fourthwardai.waypoint.domain.TaskRepository
+import java.time.Clock
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskRepository {
+    private val tasks = MutableStateFlow<List<Task>>(emptyList())
+    private var lastTaskId = 0L
+
+    val currentTasks: List<Task> get() = tasks.value
+
+    override fun observeTasks(): Flow<List<Task>> = tasks.map { it.sortedForDisplay() }
+
+    override fun observeTask(taskId: Long): Flow<Task?> = tasks.map { list -> list.find { it.id == taskId } }
+
+    override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?): Long {
+        require(title.isNotBlank()) { "Task title must not be blank" }
+        val now = clock.instant()
+        val task = Task(
+            id = ++lastTaskId,
+            title = title.trim(),
+            notes = notes?.trim()?.ifEmpty { null },
+            isCompleted = false,
+            dueDate = dueDate,
+            createdAt = now,
+            updatedAt = now,
+        )
+        tasks.update { it + task }
+        return task.id
+    }
+
+    override suspend fun saveTaskChanges(task: Task): Boolean {
+        require(task.title.isNotBlank()) { "Task title must not be blank" }
+        return replaceTask(task.id) {
+            task.copy(
+                title = task.title.trim(),
+                notes = task.notes?.trim()?.ifEmpty { null },
+                updatedAt = clock.instant(),
+            )
+        }
+    }
+
+    override suspend fun setTaskCompleted(taskId: Long, isCompleted: Boolean): Boolean = replaceTask(taskId) {
+        it.copy(isCompleted = isCompleted, updatedAt = clock.instant())
+    }
+
+    override suspend fun deleteTask(taskId: Long): Boolean {
+        val exists = tasks.value.any { it.id == taskId }
+        tasks.update { list -> list.filterNot { it.id == taskId } }
+        return exists
+    }
+
+    override suspend fun deleteCompletedTasks(): Int {
+        val completedCount = tasks.value.count { it.isCompleted }
+        tasks.update { list -> list.filterNot { it.isCompleted } }
+        return completedCount
+    }
+
+    private fun replaceTask(taskId: Long, transform: (Task) -> Task): Boolean {
+        val exists = tasks.value.any { it.id == taskId }
+        tasks.update { list -> list.map { if (it.id == taskId) transform(it) else it } }
+        return exists
+    }
+
+    private fun List<Task>.sortedForDisplay() = sortedWith(
+        compareBy<Task> { it.isCompleted }
+            .thenBy { it.dueDate == null }
+            .thenBy { it.dueDate }
+            .thenBy { it.createdAt },
+    )
+}
