@@ -16,7 +16,7 @@ Prioritize maintainability, data integrity and small, incremental changes.
     ├── app/            Android app module (package com.fourthwardai.waypoint)
     ├── buildSrc/       Build checks (manifest security)
     ├── gradle/         Version catalog (libs.versions.toml) and wrapper
-    └── .github/        CI workflows
+    └── .github/        CI and Codex review workflows
 
 Planned package layout inside `app/src/main/java/com/fourthwardai/waypoint/`:
 
@@ -148,4 +148,5 @@ Waypoint is local-only, and the build enforces it: `verifyReleaseManifestSecurit
 - One issue per branch and PR. Reference it with `Closes #N`.
 - Branch names: `<type>/<issue>-<short-slug>`, e.g. `feat/11-room-database`.
 - `./gradlew spotlessCheck build` must pass before opening a PR.
+- Codex reviews each PR when it's opened or marked ready, and posts a comment. Add the `codex-review` label to get another review after pushing fixes. Treat its findings like any reviewer's: fix the real ones and say why the others don't apply.
 - Don't merge PRs. The owner reviews and merges.
