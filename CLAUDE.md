@@ -87,6 +87,13 @@ Waypoint terms. Use these, and only for these meanings. Add a term in the same P
 
 ### Compose UI
 
+The design system is `docs/design-system.md` (Waypoint — Terracotta & Slate). Its tokens live in `ui/theme/`.
+
+- Wrap UI in `WaypointTheme`. Take colors, type and shapes from `MaterialTheme.colorScheme`, `.typography` and `.shapes`. Never hard-code colors or text sizes.
+- Use `WaypointSpacing` for padding and gaps and `WaypointMotion` for animation durations and easing.
+- Separate items with tonal containers (`surfaceContainer` on `surface`) and 12 dp gaps, not dividers.
+- No dynamic color: the brand palette is always used.
+
 - Composables hold very little business logic. The UI models passed to them should already be in their final form.
 - Use nullability on a UI model field to control visibility: if a composable should not show, its data is null.
 
