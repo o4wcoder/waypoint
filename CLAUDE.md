@@ -71,6 +71,12 @@ Log with Timber, never `android.util.Log` or `println`. A tree is only planted i
 
 New repository, DAO and ViewModel logic comes with unit tests. Prefer fakes (e.g. a fake repository) over mocks for ViewModel tests. Use an in-memory Room database under Robolectric for DAO tests.
 
+- Assertions use AssertK (`assertThat(x).isEqualTo(y)`), not JUnit `Assert`.
+- Collect Flows with Turbine (`flow.test { ... }`).
+- Coroutine tests use `runTest`. Pass a test dispatcher into classes that take an injected dispatcher, and use `MainDispatcherRule` (`app/src/test/.../testing/`) for code that uses `Dispatchers.Main`.
+- Tests that need Android classes run on Robolectric with `@RunWith(AndroidJUnit4::class)`. Robolectric is pinned to SDK 36 in `app/src/test/resources/robolectric.properties` until it supports the app's target SDK.
+- Name tests with backticks describing the behavior: `` `completed tasks are hidden when the filter is on` ``.
+
 ### Naming
 
 A name should tell a reader what a thing is or what it does for the user, without reading its body.
