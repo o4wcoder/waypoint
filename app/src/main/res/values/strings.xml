@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">Waypoint</string>
+
+    <string name="lists_home_title">My Lists</string>
+    <plurals name="lists_home_list_count">
+        <item quantity="one">%d list</item>
+        <item quantity="other">%d lists</item>
+    </plurals>
+    <plurals name="lists_home_remaining_task_count">
+        <item quantity="one">%d task remaining</item>
+        <item quantity="other">%d tasks remaining</item>
+    </plurals>
+    <string name="lists_home_summary">%1$s · %2$s</string>
+    <string name="lists_home_inbox">Inbox</string>
+    <string name="lists_home_inbox_description">Quick tasks</string>
+    <string name="lists_home_today">Today</string>
+    <string name="lists_home_today_description">Due today</string>
+    <string name="lists_home_my_lists">My lists</string>
+    <string name="lists_home_new_list">New list</string>
 </resources>

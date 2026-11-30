@@ -12,6 +12,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -29,7 +31,17 @@ class RoomTaskRepository @Inject constructor(
         .map { it?.toTask() }
         .flowOn(ioDispatcher)
 
-    override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?): Long {
+    override fun observeRemainingTaskCount(): Flow<Int> = taskDao.observeRemainingTaskCount().flowOn(ioDispatcher)
+
+    override fun observeRemainingInboxTaskCount(): Flow<Int> =
+        taskDao.observeRemainingInboxTaskCount().flowOn(ioDispatcher)
+
+    // TODO: The date is read once per collection, so a screen left open past midnight keeps yesterday's count.
+    override fun observeRemainingTodayTaskCount(): Flow<Int> = flow {
+        emitAll(taskDao.observeRemainingTaskCountDueBy(LocalDate.now(clock)))
+    }.flowOn(ioDispatcher)
+
+    override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?, listId: Long?): Long {
         val trimmedTitle = title.trim()
         require(trimmedTitle.isNotEmpty()) { "Task title must not be blank" }
         val nowMillis = clock.millis()
@@ -41,6 +53,7 @@ class RoomTaskRepository @Inject constructor(
                     dueDate = dueDate,
                     createdAtMillis = nowMillis,
                     updatedAtMillis = nowMillis,
+                    listId = listId,
                 ),
             )
         }

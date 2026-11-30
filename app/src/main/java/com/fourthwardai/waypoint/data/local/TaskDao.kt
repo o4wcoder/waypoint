@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -18,6 +19,16 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks WHERE id = :taskId")
     fun observeTask(taskId: Long): Flow<TaskEntity?>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0")
+    fun observeRemainingTaskCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0 AND list_id IS NULL")
+    fun observeRemainingInboxTaskCount(): Flow<Int>
+
+    /** Counts open tasks due on [date] or earlier, so overdue tasks stay in Today. */
+    @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0 AND due_date <= :date")
+    fun observeRemainingTaskCountDueBy(date: LocalDate): Flow<Int>
 
     @Insert
     suspend fun insertTask(task: TaskEntity): Long

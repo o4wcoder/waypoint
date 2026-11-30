@@ -19,7 +19,17 @@ class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskReposi
 
     override fun observeTask(taskId: Long): Flow<Task?> = tasks.map { list -> list.find { it.id == taskId } }
 
-    override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?): Long {
+    override fun observeRemainingTaskCount(): Flow<Int> = tasks.map { list -> list.count { !it.isCompleted } }
+
+    override fun observeRemainingInboxTaskCount(): Flow<Int> =
+        tasks.map { list -> list.count { !it.isCompleted && it.listId == null } }
+
+    override fun observeRemainingTodayTaskCount(): Flow<Int> {
+        val today = LocalDate.now(clock)
+        return tasks.map { list -> list.count { !it.isCompleted && it.dueDate?.isAfter(today) == false } }
+    }
+
+    override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?, listId: Long?): Long {
         require(title.isNotBlank()) { "Task title must not be blank" }
         val now = clock.instant()
         val task = Task(
@@ -30,6 +40,7 @@ class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskReposi
             dueDate = dueDate,
             createdAt = now,
             updatedAt = now,
+            listId = listId,
         )
         tasks.update { it + task }
         return task.id

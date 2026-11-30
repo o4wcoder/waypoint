@@ -71,6 +71,8 @@ androidComponents {
                 setOf(
                     // Protected by android.permission.DUMP, which only the system and adb hold.
                     "androidx.profileinstaller.ProfileInstallReceiver",
+                    // The launcher activity. It must be exported so the home screen can start the app.
+                    "com.fourthwardai.waypoint.MainActivity",
                 ),
             )
             verificationReport.set(layout.buildDirectory.file("reports/manifest-security/${variant.name}.txt"))
@@ -98,7 +100,13 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.test.core.ktx)
@@ -108,4 +116,6 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

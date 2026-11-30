@@ -1,0 +1,99 @@
+package com.fourthwardai.waypoint.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import assertk.assertFailure
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import com.fourthwardai.waypoint.data.local.WaypointDatabase
+import com.fourthwardai.waypoint.domain.TaskListIcon
+import com.fourthwardai.waypoint.testing.MutableClock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class RoomTaskListRepositoryTest {
+    private val clock = MutableClock(Instant.parse("2026-11-29T09:00:00Z"))
+    private lateinit var database: WaypointDatabase
+    private lateinit var taskListRepository: RoomTaskListRepository
+    private lateinit var taskRepository: RoomTaskRepository
+
+    @Before
+    fun createRepositories() {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            WaypointDatabase::class.java,
+        ).allowMainThreadQueries().build()
+        val testDispatcher = UnconfinedTestDispatcher()
+        taskListRepository = RoomTaskListRepository(database.taskListDao(), clock, testDispatcher)
+        taskRepository = RoomTaskRepository(database.taskDao(), clock, testDispatcher)
+    }
+
+    @After
+    fun closeDatabase() {
+        database.close()
+    }
+
+    @Test
+    fun `created list is trimmed, keeps its icon and is stamped with the current time`() = runTest {
+        taskListRepository.createTaskList(name = "  Groceries ", icon = TaskListIcon.Shopping)
+
+        val taskList = taskListRepository.observeTaskListSummaries().first().single().taskList
+        assertThat(taskList.name).isEqualTo("Groceries")
+        assertThat(taskList.icon).isEqualTo(TaskListIcon.Shopping)
+        assertThat(taskList.createdAt).isEqualTo(clock.currentInstant)
+    }
+
+    @Test
+    fun `blank list name is rejected`() = runTest {
+        assertFailure { taskListRepository.createTaskList(name = " ") }.isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `summaries count open tasks in each list`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        clock.advanceBy(Duration.ofMinutes(1))
+        taskListRepository.createTaskList(name = "Reading")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+        val eggsId = taskRepository.createTask(title = "Eggs", listId = groceriesId)
+        taskRepository.setTaskCompleted(eggsId, isCompleted = true)
+
+        val summaries = taskListRepository.observeTaskListSummaries().first()
+
+        assertThat(summaries.map { it.taskList.name to it.remainingTaskCount })
+            .containsExactly("Groceries" to 1, "Reading" to 0)
+    }
+
+    @Test
+    fun `today count uses the clock's date and includes overdue tasks`() = runTest {
+        val today = LocalDate.of(2026, 11, 29)
+        taskRepository.createTask(title = "Overdue", dueDate = today.minusDays(2))
+        taskRepository.createTask(title = "Today", dueDate = today)
+        taskRepository.createTask(title = "Tomorrow", dueDate = today.plusDays(1))
+
+        assertThat(taskRepository.observeRemainingTodayTaskCount().first()).isEqualTo(2)
+    }
+
+    @Test
+    fun `tasks created without a list are in the inbox`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskRepository.createTask(title = "Call the plumber")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+
+        assertThat(taskRepository.observeRemainingInboxTaskCount().first()).isEqualTo(1)
+        assertThat(taskRepository.observeRemainingTaskCount().first()).isEqualTo(2)
+    }
+}

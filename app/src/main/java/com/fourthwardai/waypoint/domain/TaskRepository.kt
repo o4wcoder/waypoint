@@ -8,8 +8,25 @@ interface TaskRepository {
 
     fun observeTask(taskId: Long): Flow<Task?>
 
-    /** Returns the new task's id. Throws [IllegalArgumentException] for a blank title. */
-    suspend fun createTask(title: String, notes: String? = null, dueDate: LocalDate? = null): Long
+    /** The number of tasks not yet completed, across the Inbox and every list. */
+    fun observeRemainingTaskCount(): Flow<Int>
+
+    /** The number of tasks in the Inbox not yet completed. */
+    fun observeRemainingInboxTaskCount(): Flow<Int>
+
+    /** The number of tasks not yet completed that are due today or overdue, from any list. */
+    fun observeRemainingTodayTaskCount(): Flow<Int>
+
+    /**
+     * Returns the new task's id. A null [listId] puts the task in the Inbox.
+     * Throws [IllegalArgumentException] for a blank title.
+     */
+    suspend fun createTask(
+        title: String,
+        notes: String? = null,
+        dueDate: LocalDate? = null,
+        listId: Long? = null,
+    ): Long
 
     /** Saves title, notes and due date. Returns false when the task no longer exists. */
     suspend fun saveTaskChanges(task: Task): Boolean

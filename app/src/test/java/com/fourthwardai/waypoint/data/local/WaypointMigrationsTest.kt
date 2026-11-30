@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -66,6 +67,34 @@ class WaypointMigrationsTest {
         val tasks = currentDatabase.taskDao().observeTasks().first()
         assertThat(tasks.map { it.title }).containsExactly("Renew passport")
         assertThat(tasks.single().dueDate?.toEpochDay()).isEqualTo(20811L)
+    }
+
+    @Test
+    fun `tasks from version 1 land in the inbox after migrating to version 2`() = runTest {
+        migrationTestHelper.createDatabase(TEST_DATABASE_NAME, 1).use { database ->
+            database.execSQL(
+                """
+                INSERT INTO tasks (id, title, notes, is_completed, due_date, created_at_millis, updated_at_millis)
+                VALUES (1, 'Renew passport', NULL, 0, NULL, 100, 100)
+                """,
+            )
+        }
+
+        migrationTestHelper.runMigrationsAndValidate(
+            TEST_DATABASE_NAME,
+            2,
+            true,
+            WaypointMigrations.MIGRATION_1_2,
+        ).use { database ->
+            database.query("SELECT list_id FROM tasks WHERE id = 1").use { cursor ->
+                assertThat(cursor.moveToFirst()).isTrue()
+                assertThat(cursor.isNull(0)).isTrue()
+            }
+            database.query("SELECT COUNT(*) FROM task_lists").use { cursor ->
+                cursor.moveToFirst()
+                assertThat(cursor.getInt(0)).isEqualTo(0)
+            }
+        }
     }
 
     private companion object {
