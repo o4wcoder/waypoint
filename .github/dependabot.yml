@@ -1,0 +1,50 @@
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    labels: [android]
+    ignore:
+      # AGP and the Gradle wrapper must match the Android Studio preview in use; bump them by hand.
+      - dependency-name: com.android.application
+      - dependency-name: com.android.tools.build:gradle
+      - dependency-name: gradle-wrapper
+    groups:
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx:*"
+          - "com.google.devtools.ksp"
+      hilt:
+        patterns: ["com.google.dagger*"]
+      testing:
+        patterns:
+          - "junit:junit"
+          - "org.robolectric:*"
+          - "io.mockk:*"
+          - "com.willowtreeapps.assertk:*"
+          - "app.cash.turbine:*"
+      formatting:
+        patterns:
+          - "com.diffplug.spotless"
+          - "com.pinterest.ktlint:*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    labels: [ci]
+    groups:
+      github-actions:
+        patterns: ["*"]

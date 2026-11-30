@@ -18,9 +18,10 @@ permissions: {}
 jobs:
   review:
     name: Codex review
-    # Fork PRs don't receive secrets; labeled runs only for the codex-review label.
+    # Fork and Dependabot PRs don't receive secrets; labeled runs only for the codex-review label.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
       (github.event.action != 'labeled' || github.event.label.name == 'codex-review')
     runs-on: ubuntu-latest
@@ -85,9 +86,10 @@ jobs:
 
   naming:
     name: Codex naming review
-    # Fork PRs don't receive secrets; labeled runs only for the codex-review label.
+    # Fork and Dependabot PRs don't receive secrets; labeled runs only for the codex-review label.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
       (github.event.action != 'labeled' || github.event.label.name == 'codex-review')
     runs-on: ubuntu-latest
