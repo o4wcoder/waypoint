@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,11 +15,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class ListsHomeContentTest {
+class HomeContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val uiModel = ListsHomeUiModel(
+    private val uiModel = HomeUiModel(
         listCount = 3,
         remainingTaskCount = 7,
         inboxRemainingTaskCount = 2,
@@ -63,13 +63,13 @@ class ListsHomeContentTest {
     }
 
     private fun showContent(
-        uiModel: ListsHomeUiModel?,
+        uiModel: HomeUiModel?,
         onTaskListClick: (Long) -> Unit = {},
         onNewListClick: () -> Unit = {},
     ) {
         composeRule.setContent {
             WaypointTheme {
-                ListsHomeContent(
+                HomeContent(
                     uiModel = uiModel,
                     onInboxClick = {},
                     onTodayClick = {},

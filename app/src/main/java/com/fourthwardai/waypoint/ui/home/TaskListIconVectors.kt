@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook

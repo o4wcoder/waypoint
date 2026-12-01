@@ -1,8 +1,8 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import com.fourthwardai.waypoint.domain.TaskListIcon
 
-data class ListsHomeUiModel(
+data class HomeUiModel(
     /** Inbox and Today plus the user's own lists, as the header counts them. */
     val listCount: Int,
     val remainingTaskCount: Int,

@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,16 +13,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
-class ListsHomeViewModel @Inject constructor(taskRepository: TaskRepository, taskListRepository: TaskListRepository) :
+class HomeViewModel @Inject constructor(taskRepository: TaskRepository, taskListRepository: TaskListRepository) :
     ViewModel() {
     /** Null until the first counts arrive from the database. */
-    val uiModel: StateFlow<ListsHomeUiModel?> = combine(
+    val uiModel: StateFlow<HomeUiModel?> = combine(
         taskListRepository.observeTaskListSummaries(),
         taskRepository.observeRemainingTaskCount(),
         taskRepository.observeRemainingInboxTaskCount(),
         taskRepository.observeRemainingTodayTaskCount(),
     ) { taskListSummaries, remainingTaskCount, inboxRemainingTaskCount, todayRemainingTaskCount ->
-        ListsHomeUiModel(
+        HomeUiModel(
             listCount = BUILT_IN_LIST_COUNT + taskListSummaries.size,
             remainingTaskCount = remainingTaskCount,
             inboxRemainingTaskCount = inboxRemainingTaskCount,

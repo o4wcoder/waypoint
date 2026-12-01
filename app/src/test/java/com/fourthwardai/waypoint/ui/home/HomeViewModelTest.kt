@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import app.cash.turbine.test
 import assertk.assertThat
@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-class ListsHomeViewModelTest {
+class HomeViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -35,7 +35,7 @@ class ListsHomeViewModelTest {
         val breadId = taskRepository.createTask(title = "Bread", listId = groceriesId)
         taskRepository.setTaskCompleted(breadId, isCompleted = true)
 
-        val viewModel = ListsHomeViewModel(taskRepository, taskListRepository)
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
 
         viewModel.uiModel.test {
             val uiModel = awaitItem() ?: awaitItem()
@@ -59,7 +59,7 @@ class ListsHomeViewModelTest {
     fun `my lists are hidden when the user has no lists`() = runTest {
         taskRepository.createTask(title = "Call the plumber")
 
-        val viewModel = ListsHomeViewModel(taskRepository, taskListRepository)
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
 
         viewModel.uiModel.test {
             val uiModel = awaitItem() ?: awaitItem()
@@ -72,7 +72,7 @@ class ListsHomeViewModelTest {
     fun `completing a task lowers the counts`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         val milkId = taskRepository.createTask(title = "Milk", listId = groceriesId)
-        val viewModel = ListsHomeViewModel(taskRepository, taskListRepository)
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
 
         viewModel.uiModel.test {
             val before = awaitItem() ?: awaitItem()

@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.lists
+package com.fourthwardai.waypoint.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +30,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,26 +51,33 @@ import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
 @Composable
-fun ListsHomeScreen(
+fun HomeScreen(
     onInboxClick: () -> Unit,
     onTodayClick: () -> Unit,
     onTaskListClick: (taskListId: Long) -> Unit,
-    onNewListClick: () -> Unit,
-    viewModel: ListsHomeViewModel = hiltViewModel(),
+    viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiModel by viewModel.uiModel.collectAsStateWithLifecycle()
-    ListsHomeContent(
+    var isNewListDialogShown by rememberSaveable { mutableStateOf(false) }
+    HomeContent(
         uiModel = uiModel,
         onInboxClick = onInboxClick,
         onTodayClick = onTodayClick,
         onTaskListClick = onTaskListClick,
-        onNewListClick = onNewListClick,
+        onNewListClick = { isNewListDialogShown = true },
     )
+    if (isNewListDialogShown) {
+        NewListDialog(
+            // TODO: Save the new list once the repository can create lists.
+            onAddClick = {},
+            onDismiss = { isNewListDialogShown = false },
+        )
+    }
 }
 
 @Composable
-fun ListsHomeContent(
-    uiModel: ListsHomeUiModel?,
+fun HomeContent(
+    uiModel: HomeUiModel?,
     onInboxClick: () -> Unit,
     onTodayClick: () -> Unit,
     onTaskListClick: (taskListId: Long) -> Unit,
@@ -79,7 +89,7 @@ fun ListsHomeContent(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             uiModel?.let {
-                ListsHomeHeader(
+                HomeHeader(
                     listCount = it.listCount,
                     remainingTaskCount = it.remainingTaskCount,
                     modifier = Modifier
@@ -99,7 +109,7 @@ fun ListsHomeContent(
                 onClick = onNewListClick,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                 text = {
-                    Text(stringResource(R.string.lists_home_new_list), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.home_new_list), style = MaterialTheme.typography.labelLarge)
                 },
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -108,7 +118,7 @@ fun ListsHomeContent(
         },
     ) { scaffoldPadding ->
         uiModel?.let {
-            ListsHomeContent(
+            HomeContent(
                 uiModel = it,
                 scaffoldPadding = scaffoldPadding,
                 onInboxClick = onInboxClick,
@@ -120,8 +130,8 @@ fun ListsHomeContent(
 }
 
 @Composable
-private fun ListsHomeContent(
-    uiModel: ListsHomeUiModel,
+private fun HomeContent(
+    uiModel: HomeUiModel,
     scaffoldPadding: PaddingValues,
     onInboxClick: () -> Unit,
     onTodayClick: () -> Unit,
@@ -142,16 +152,16 @@ private fun ListsHomeContent(
             Row(horizontalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterMd)) {
                 BuiltInListCard(
                     icon = Icons.Outlined.Inbox,
-                    name = stringResource(R.string.lists_home_inbox),
-                    description = stringResource(R.string.lists_home_inbox_description),
+                    name = stringResource(R.string.home_inbox),
+                    description = stringResource(R.string.home_inbox_description),
                     remainingTaskCount = uiModel.inboxRemainingTaskCount,
                     onClick = onInboxClick,
                     modifier = Modifier.weight(1f),
                 )
                 BuiltInListCard(
                     icon = Icons.Outlined.Today,
-                    name = stringResource(R.string.lists_home_today),
-                    description = stringResource(R.string.lists_home_today_description),
+                    name = stringResource(R.string.home_today),
+                    description = stringResource(R.string.home_today_description),
                     remainingTaskCount = uiModel.todayRemainingTaskCount,
                     onClick = onTodayClick,
                     modifier = Modifier.weight(1f),
@@ -161,7 +171,7 @@ private fun ListsHomeContent(
         uiModel.taskLists?.let { taskLists ->
             item(key = "my lists heading") {
                 Text(
-                    text = stringResource(R.string.lists_home_my_lists),
+                    text = stringResource(R.string.home_my_lists),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -177,7 +187,7 @@ private fun ListsHomeContent(
 }
 
 @Composable
-private fun ListsHomeHeader(listCount: Int, remainingTaskCount: Int, modifier: Modifier = Modifier) {
+private fun HomeHeader(listCount: Int, remainingTaskCount: Int, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterXs)) {
         Text(
             text = stringResource(R.string.app_name),
@@ -187,9 +197,9 @@ private fun ListsHomeHeader(listCount: Int, remainingTaskCount: Int, modifier: M
         )
         Text(
             text = stringResource(
-                R.string.lists_home_summary,
-                pluralStringResource(R.plurals.lists_home_list_count, listCount, listCount),
-                pluralStringResource(R.plurals.lists_home_remaining_task_count, remainingTaskCount, remainingTaskCount),
+                R.string.home_summary,
+                pluralStringResource(R.plurals.home_list_count, listCount, listCount),
+                pluralStringResource(R.plurals.home_remaining_task_count, remainingTaskCount, remainingTaskCount),
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -257,7 +267,7 @@ private fun TaskListRow(taskList: TaskListRowUiModel, onClick: () -> Unit) {
                 Text(text = taskList.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = pluralStringResource(
-                        R.plurals.lists_home_remaining_task_count,
+                        R.plurals.home_remaining_task_count,
                         taskList.remainingTaskCount,
                         taskList.remainingTaskCount,
                     ),
@@ -301,10 +311,10 @@ private val FabClearance = 96.dp
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun ListsHomeContentPreview() {
+private fun HomeContentPreview() {
     WaypointTheme {
-        ListsHomeContent(
-            uiModel = ListsHomeUiModel(
+        HomeContent(
+            uiModel = HomeUiModel(
                 listCount = 4,
                 remainingTaskCount = 12,
                 inboxRemainingTaskCount = 2,
