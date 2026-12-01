@@ -1,5 +1,6 @@
 package com.fourthwardai.waypoint.ui.home
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -32,25 +33,53 @@ class NewListDialogTest {
     }
 
     @Test
-    fun `add reports the trimmed list name`() {
-        val addedListNames = mutableListOf<String>()
-        showDialog(onAddClick = { addedListNames += it })
+    fun `add submits the trimmed list name`() {
+        val submittedListNames = mutableListOf<String>()
+        showDialog(onListNameSubmitted = { submittedListNames += it })
 
         composeRule.onNode(hasSetTextAction()).performTextInput("  Packing checklist ")
         composeRule.onNodeWithText("Add").performClick()
 
-        assertThat(addedListNames).containsExactly("Packing checklist")
+        assertThat(submittedListNames).containsExactly("Packing checklist")
     }
 
     @Test
     fun `typing stops at the list name limit`() {
-        val addedListNames = mutableListOf<String>()
-        showDialog(onAddClick = { addedListNames += it })
+        val submittedListNames = mutableListOf<String>()
+        showDialog(onListNameSubmitted = { submittedListNames += it })
 
-        composeRule.onNode(hasSetTextAction()).performTextInput("a".repeat(TaskList.MAX_NAME_LENGTH + 5))
+        composeRule.onNode(hasSetTextAction()).performTextInput("a".repeat(TaskList.MAX_NAME_LENGTH_CHARS + 5))
         composeRule.onNodeWithText("Add").performClick()
 
-        assertThat(addedListNames).containsExactly("a".repeat(TaskList.MAX_NAME_LENGTH))
+        assertThat(submittedListNames).containsExactly("a".repeat(TaskList.MAX_NAME_LENGTH_CHARS))
+    }
+
+    @Test
+    fun `typing stops before an emoji that would cross the list name limit`() {
+        val submittedListNames = mutableListOf<String>()
+        showDialog(onListNameSubmitted = { submittedListNames += it })
+        val nameBeforeEmoji = "a".repeat(TaskList.MAX_NAME_LENGTH_CHARS - 1)
+
+        composeRule.onNode(hasSetTextAction()).performTextInput(nameBeforeEmoji + "\uD83E\uDDF3")
+        composeRule.onNodeWithText("Add").performClick()
+
+        assertThat(submittedListNames).containsExactly(nameBeforeEmoji)
+    }
+
+    @Test
+    fun `add is disabled while the list is saving`() {
+        showDialog(uiModel = NewListDialogUiModel(isSaving = true, hasSaveFailed = false))
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("Packing")
+
+        composeRule.onNodeWithText("Add").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a failed save shows an error`() {
+        showDialog(uiModel = NewListDialogUiModel(isSaving = false, hasSaveFailed = true))
+
+        composeRule.onNodeWithText("Couldn't save the list. Try again.", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -63,10 +92,14 @@ class NewListDialogTest {
         assertThat(dismissCount).isEqualTo(1)
     }
 
-    private fun showDialog(onAddClick: (String) -> Unit = {}, onDismiss: () -> Unit = {}) {
+    private fun showDialog(
+        uiModel: NewListDialogUiModel = NewListDialogUiModel(isSaving = false, hasSaveFailed = false),
+        onListNameSubmitted: (String) -> Unit = {},
+        onDismiss: () -> Unit = {},
+    ) {
         composeRule.setContent {
             WaypointTheme {
-                NewListDialog(onAddClick = onAddClick, onDismiss = onDismiss)
+                NewListDialog(uiModel = uiModel, onListNameSubmitted = onListNameSubmitted, onDismiss = onDismiss)
             }
         }
     }

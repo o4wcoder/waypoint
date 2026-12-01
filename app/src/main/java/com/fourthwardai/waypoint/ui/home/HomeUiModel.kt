@@ -13,3 +13,10 @@ data class HomeUiModel(
 )
 
 data class TaskListRowUiModel(val id: Long, val name: String, val icon: TaskListIcon, val remainingTaskCount: Int)
+
+data class NewListDialogUiModel(
+    /** True from the moment Add is tapped until the list is stored or saving fails. */
+    val isSaving: Boolean,
+    /** True when the last save failed, so the dialog shows an error and the user can try again. */
+    val hasSaveFailed: Boolean,
+)

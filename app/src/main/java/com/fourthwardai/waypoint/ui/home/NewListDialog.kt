@@ -42,16 +42,24 @@ import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
 @Composable
-fun NewListDialog(onAddClick: (listName: String) -> Unit, onDismiss: () -> Unit) {
+fun NewListDialog(
+    uiModel: NewListDialogUiModel,
+    onListNameSubmitted: (listName: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss) {
-        NewListDialogContent(onAddClick = onAddClick, onCancelClick = onDismiss)
+        NewListDialogContent(uiModel = uiModel, onListNameSubmitted = onListNameSubmitted, onCancelClick = onDismiss)
     }
 }
 
 @Composable
-private fun NewListDialogContent(onAddClick: (listName: String) -> Unit, onCancelClick: () -> Unit) {
+private fun NewListDialogContent(
+    uiModel: NewListDialogUiModel,
+    onListNameSubmitted: (listName: String) -> Unit,
+    onCancelClick: () -> Unit,
+) {
     var listName by rememberSaveable { mutableStateOf("") }
-    val canAdd = listName.isNotBlank()
+    val canAdd = listName.isNotBlank() && !uiModel.isSaving
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -71,8 +79,9 @@ private fun NewListDialogContent(onAddClick: (listName: String) -> Unit, onCance
             )
             ListNameField(
                 listName = listName,
-                onListNameChange = { listName = it.take(TaskList.MAX_NAME_LENGTH) },
-                onDone = { if (canAdd) onAddClick(listName.trim()) },
+                hasSaveFailed = uiModel.hasSaveFailed,
+                onListNameChange = { listName = it.truncatedToListNameLimit() },
+                onDone = { if (canAdd) onListNameSubmitted(listName.trim()) },
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -93,7 +102,7 @@ private fun NewListDialogContent(onAddClick: (listName: String) -> Unit, onCance
                     Text(stringResource(R.string.new_list_dialog_cancel), style = MaterialTheme.typography.labelLarge)
                 }
                 Button(
-                    onClick = { onAddClick(listName.trim()) },
+                    onClick = { onListNameSubmitted(listName.trim()) },
                     enabled = canAdd,
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
@@ -113,7 +122,12 @@ private fun NewListDialogContent(onAddClick: (listName: String) -> Unit, onCance
 }
 
 @Composable
-private fun ListNameField(listName: String, onListNameChange: (String) -> Unit, onDone: () -> Unit) {
+private fun ListNameField(
+    listName: String,
+    hasSaveFailed: Boolean,
+    onListNameChange: (String) -> Unit,
+    onDone: () -> Unit,
+) {
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -123,6 +137,12 @@ private fun ListNameField(listName: String, onListNameChange: (String) -> Unit, 
         onValueChange = onListNameChange,
         label = { Text(stringResource(R.string.new_list_dialog_name_label)) },
         placeholder = { Text(stringResource(R.string.new_list_dialog_name_placeholder)) },
+        isError = hasSaveFailed,
+        supportingText = if (hasSaveFailed) {
+            { Text(stringResource(R.string.new_list_dialog_save_failed)) }
+        } else {
+            null
+        },
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge,
         shape = MaterialTheme.shapes.medium,
@@ -148,6 +168,14 @@ private fun ListNameField(listName: String, onListNameChange: (String) -> Unit, 
     )
 }
 
+/** Caps the name at [TaskList.MAX_NAME_LENGTH_CHARS] without splitting an emoji's surrogate pair. */
+private fun String.truncatedToListNameLimit(): String {
+    val maxChars = TaskList.MAX_NAME_LENGTH_CHARS
+    if (length <= maxChars) return this
+    val endIndex = if (this[maxChars - 1].isHighSurrogate()) maxChars - 1 else maxChars
+    return substring(0, endIndex)
+}
+
 private val DialogShadowElevation = 6.dp
 
 @Preview(showBackground = true)
@@ -156,7 +184,11 @@ private val DialogShadowElevation = 6.dp
 private fun NewListDialogContentPreview() {
     WaypointTheme {
         Box(modifier = Modifier.padding(WaypointSpacing.gutterLg)) {
-            NewListDialogContent(onAddClick = {}, onCancelClick = {})
+            NewListDialogContent(
+                uiModel = NewListDialogUiModel(isSaving = false, hasSaveFailed = false),
+                onListNameSubmitted = {},
+                onCancelClick = {},
+            )
         }
     }
 }

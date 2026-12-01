@@ -65,7 +65,7 @@ class RoomTaskListRepositoryTest {
 
     @Test
     fun `list name longer than the limit is rejected`() = runTest {
-        val tooLongName = "a".repeat(TaskList.MAX_NAME_LENGTH + 1)
+        val tooLongName = "a".repeat(TaskList.MAX_NAME_LENGTH_CHARS + 1)
 
         assertFailure { taskListRepository.createTaskList(name = tooLongName) }
             .isInstanceOf(IllegalArgumentException::class)
@@ -73,7 +73,7 @@ class RoomTaskListRepositoryTest {
 
     @Test
     fun `list name at the limit is kept, ignoring surrounding spaces`() = runTest {
-        val longestName = "a".repeat(TaskList.MAX_NAME_LENGTH)
+        val longestName = "a".repeat(TaskList.MAX_NAME_LENGTH_CHARS)
 
         taskListRepository.createTaskList(name = "  $longestName  ")
 
@@ -81,7 +81,7 @@ class RoomTaskListRepositoryTest {
     }
 
     @Test
-    fun `summaries count open tasks in each list`() = runTest {
+    fun `summaries count remaining tasks in each list`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         clock.advanceBy(Duration.ofMinutes(1))
         taskListRepository.createTaskList(name = "Reading")

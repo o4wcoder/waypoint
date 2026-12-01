@@ -8,7 +8,7 @@ interface TaskListRepository {
 
     /**
      * Returns the new list's id. Throws [IllegalArgumentException] for a blank name or one longer than
-     * [TaskList.MAX_NAME_LENGTH] after trimming.
+     * [TaskList.MAX_NAME_LENGTH_CHARS] after trimming.
      */
     suspend fun createTaskList(name: String, icon: TaskListIcon = TaskListIcon.Checklist): Long
 }

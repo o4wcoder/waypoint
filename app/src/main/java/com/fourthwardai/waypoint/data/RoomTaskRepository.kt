@@ -36,7 +36,7 @@ class RoomTaskRepository @Inject constructor(
     override fun observeRemainingInboxTaskCount(): Flow<Int> =
         taskDao.observeRemainingInboxTaskCount().flowOn(ioDispatcher)
 
-    // TODO: The date is read once per collection, so a screen left open past midnight keeps yesterday's count.
+    // TODO(#48): The date is read once per collection, so a screen left open past midnight keeps yesterday's count.
     override fun observeRemainingTodayTaskCount(): Flow<Int> = flow {
         emitAll(taskDao.observeRemainingTaskCountDueBy(LocalDate.now(clock)))
     }.flowOn(ioDispatcher)

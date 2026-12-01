@@ -106,6 +106,7 @@ Waypoint terms. Use these, and only for these meanings. Add a term in the same P
 - **List**: a named group of tasks the user creates (`TaskList` in code, `task_lists` in Room, so it doesn't clash with Kotlin's `List`). A task is in at most one list.
 - **Inbox**: tasks that aren't in any list (`listId == null`). Always shown; not a stored list.
 - **Today**: tasks not yet completed that are due today or overdue, from any list. Always shown; not a stored list.
+- **Home**: the first screen. Shows Inbox, Today and the user's lists, with totals, and creates new lists (`ui/home`, `HomeScreen`).
 - **Remaining**: not yet completed, as in "3 tasks remaining" (`remainingTaskCount`).
 - **Due date**: the date a task should be completed by. Optional. Stored as a date, not a timestamp.
 - **Theme preference**: the user's choice of System, Light or Dark appearance, stored in DataStore. Not "theme mode" or "night mode".

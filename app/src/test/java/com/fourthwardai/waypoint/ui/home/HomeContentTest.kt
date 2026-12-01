@@ -30,7 +30,7 @@ class HomeContentTest {
     )
 
     @Test
-    fun `shows the totals, the built-in lists and the user's lists`() {
+    fun `shows the totals, inbox, today and the user's lists`() {
         showContent(uiModel)
 
         composeRule.onNodeWithText("3 lists · 7 tasks remaining").assertIsDisplayed()
@@ -43,7 +43,7 @@ class HomeContentTest {
     }
 
     @Test
-    fun `my lists heading is hidden when there are no lists`() {
+    fun `my lists heading is hidden when the user has no lists`() {
         showContent(uiModel.copy(listCount = 2, taskLists = null))
 
         composeRule.onNodeWithText("My lists").assertDoesNotExist()

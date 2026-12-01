@@ -108,10 +108,66 @@ class HomeViewModelTest {
     fun `a list name longer than the limit creates nothing`() = runTest {
         val viewModel = HomeViewModel(taskRepository, taskListRepository)
 
-        viewModel.createTaskList("a".repeat(TaskList.MAX_NAME_LENGTH + 1))
+        viewModel.createTaskList("a".repeat(TaskList.MAX_NAME_LENGTH_CHARS + 1))
 
         taskListRepository.observeTaskListSummaries().test {
             assertThat(awaitItem()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `opening the new list dialog shows it and closing hides it`() = runTest {
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+
+        viewModel.openNewListDialog()
+        assertThat(viewModel.newListDialog.value)
+            .isEqualTo(NewListDialogUiModel(isSaving = false, hasSaveFailed = false))
+
+        viewModel.closeNewListDialog()
+        assertThat(viewModel.newListDialog.value).isNull()
+    }
+
+    @Test
+    fun `the new list dialog closes once the list is saved`() = runTest {
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+        viewModel.openNewListDialog()
+
+        viewModel.createTaskList("Packing checklist")
+
+        assertThat(viewModel.newListDialog.value).isNull()
+        taskListRepository.observeTaskListSummaries().test {
+            assertThat(awaitItem().map { it.taskList.name }).containsExactly("Packing checklist")
+        }
+    }
+
+    @Test
+    fun `a failed save keeps the dialog open with an error`() = runTest {
+        taskListRepository.shouldFailToCreateTaskList = true
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+        viewModel.openNewListDialog()
+
+        viewModel.createTaskList("Packing checklist")
+
+        assertThat(viewModel.newListDialog.value)
+            .isEqualTo(NewListDialogUiModel(isSaving = false, hasSaveFailed = true))
+        taskListRepository.observeTaskListSummaries().test {
+            assertThat(awaitItem()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `retrying after a failed save stores the list and closes the dialog`() = runTest {
+        taskListRepository.shouldFailToCreateTaskList = true
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+        viewModel.openNewListDialog()
+        viewModel.createTaskList("Packing checklist")
+
+        taskListRepository.shouldFailToCreateTaskList = false
+        viewModel.createTaskList("Packing checklist")
+
+        assertThat(viewModel.newListDialog.value).isNull()
+        taskListRepository.observeTaskListSummaries().test {
+            assertThat(awaitItem().map { it.taskList.name }).containsExactly("Packing checklist")
         }
     }
 

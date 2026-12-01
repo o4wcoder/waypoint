@@ -23,4 +23,5 @@
     <string name="new_list_dialog_name_placeholder">e.g. Packing checklist</string>
     <string name="new_list_dialog_cancel">Cancel</string>
     <string name="new_list_dialog_add">Add</string>
+    <string name="new_list_dialog_save_failed">Couldn\'t save the list. Try again.</string>
 </resources>

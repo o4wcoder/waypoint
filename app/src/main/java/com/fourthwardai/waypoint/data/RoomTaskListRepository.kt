@@ -30,8 +30,8 @@ class RoomTaskListRepository @Inject constructor(
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         val trimmedName = name.trim()
         require(trimmedName.isNotEmpty()) { "List name must not be blank" }
-        require(trimmedName.length <= TaskList.MAX_NAME_LENGTH) {
-            "List name must be at most ${TaskList.MAX_NAME_LENGTH} characters"
+        require(trimmedName.length <= TaskList.MAX_NAME_LENGTH_CHARS) {
+            "List name must be at most ${TaskList.MAX_NAME_LENGTH_CHARS} characters"
         }
         val nowMillis = clock.millis()
         return withContext(ioDispatcher) {

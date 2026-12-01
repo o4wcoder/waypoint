@@ -11,7 +11,7 @@ data class TaskList(
 ) {
     companion object {
         /** The longest name a list can have, in characters, after trimming. */
-        const val MAX_NAME_LENGTH = 80
+        const val MAX_NAME_LENGTH_CHARS = 80
     }
 }
 

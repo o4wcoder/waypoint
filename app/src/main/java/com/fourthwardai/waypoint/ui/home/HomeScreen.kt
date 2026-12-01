@@ -30,9 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,21 +55,19 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiModel by viewModel.uiModel.collectAsStateWithLifecycle()
-    var isNewListDialogShown by rememberSaveable { mutableStateOf(false) }
+    val newListDialog by viewModel.newListDialog.collectAsStateWithLifecycle()
     HomeContent(
         uiModel = uiModel,
         onInboxClick = onInboxClick,
         onTodayClick = onTodayClick,
         onTaskListClick = onTaskListClick,
-        onNewListClick = { isNewListDialogShown = true },
+        onNewListClick = viewModel::openNewListDialog,
     )
-    if (isNewListDialogShown) {
+    newListDialog?.let {
         NewListDialog(
-            onAddClick = { listName ->
-                viewModel.createTaskList(listName)
-                isNewListDialogShown = false
-            },
-            onDismiss = { isNewListDialogShown = false },
+            uiModel = it,
+            onListNameSubmitted = viewModel::createTaskList,
+            onDismiss = viewModel::closeNewListDialog,
         )
     }
 }
@@ -146,13 +141,13 @@ private fun HomeContent(
         contentPadding = PaddingValues(
             start = WaypointSpacing.pageMargin,
             end = WaypointSpacing.pageMargin,
-            bottom = scaffoldPadding.calculateBottomPadding() + FabClearance,
+            bottom = scaffoldPadding.calculateBottomPadding() + NewListButtonClearance,
         ),
         verticalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterMd),
     ) {
-        item(key = "built-in lists") {
+        item(key = "inbox and today") {
             Row(horizontalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterMd)) {
-                BuiltInListCard(
+                InboxOrTodayCard(
                     icon = Icons.Outlined.Inbox,
                     name = stringResource(R.string.home_inbox),
                     description = stringResource(R.string.home_inbox_description),
@@ -160,7 +155,7 @@ private fun HomeContent(
                     onClick = onInboxClick,
                     modifier = Modifier.weight(1f),
                 )
-                BuiltInListCard(
+                InboxOrTodayCard(
                     icon = Icons.Outlined.Today,
                     name = stringResource(R.string.home_today),
                     description = stringResource(R.string.home_today_description),
@@ -210,7 +205,7 @@ private fun HomeHeader(listCount: Int, remainingTaskCount: Int, modifier: Modifi
 }
 
 @Composable
-private fun BuiltInListCard(
+private fun InboxOrTodayCard(
     icon: ImageVector,
     name: String,
     description: String,
@@ -230,7 +225,7 @@ private fun BuiltInListCard(
             verticalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterMd),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ListIconBadge(icon = icon, badgeSize = BuiltInListIconBadgeSize)
+                ListIconBadge(icon = icon, badgeSize = InboxOrTodayIconBadgeSize)
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = remainingTaskCount.toString(),
@@ -303,12 +298,12 @@ private fun ListIconBadge(icon: ImageVector, badgeSize: Dp) {
     }
 }
 
-private val BuiltInListIconBadgeSize = 40.dp
+private val InboxOrTodayIconBadgeSize = 40.dp
 private val TaskListIconBadgeSize = 44.dp
 private val ListIconSize = 20.dp
 
 /** Room below the last list so the New list button doesn't cover it. */
-private val FabClearance = 96.dp
+private val NewListButtonClearance = 96.dp
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
