@@ -15,6 +15,7 @@ import com.fourthwardai.waypoint.testing.MainDispatcherRule
 import com.fourthwardai.waypoint.testing.MutableClock
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -169,6 +170,22 @@ class HomeViewModelTest {
         taskListRepository.observeTaskListSummaries().test {
             assertThat(awaitItem().map { it.taskList.name }).containsExactly("Packing checklist")
         }
+    }
+
+    @Test
+    fun `the dialog can't be closed while a save is running`() = runTest {
+        val taskListCreationGate = CompletableDeferred<Unit>()
+        taskListRepository.taskListCreationGate = taskListCreationGate
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+        viewModel.openNewListDialog()
+        viewModel.createTaskList("Packing checklist")
+
+        viewModel.closeNewListDialog()
+        assertThat(viewModel.newListDialog.value)
+            .isEqualTo(NewListDialogUiModel(isSaving = true, hasSaveFailed = false))
+
+        taskListCreationGate.complete(Unit)
+        assertThat(viewModel.newListDialog.value).isNull()
     }
 
     @Test

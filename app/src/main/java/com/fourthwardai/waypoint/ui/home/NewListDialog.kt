@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.fourthwardai.waypoint.R
 import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
@@ -47,7 +48,13 @@ fun NewListDialog(
     onListNameSubmitted: (listName: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = !uiModel.isSaving,
+            dismissOnClickOutside = !uiModel.isSaving,
+        ),
+    ) {
         NewListDialogContent(uiModel = uiModel, onListNameSubmitted = onListNameSubmitted, onCancelClick = onDismiss)
     }
 }
@@ -79,6 +86,7 @@ private fun NewListDialogContent(
             )
             ListNameField(
                 listName = listName,
+                isSaving = uiModel.isSaving,
                 hasSaveFailed = uiModel.hasSaveFailed,
                 onListNameChange = { listName = it.truncatedToListNameLimit() },
                 onDone = { if (canAdd) onListNameSubmitted(listName.trim()) },
@@ -89,6 +97,7 @@ private fun NewListDialogContent(
             ) {
                 Button(
                     onClick = onCancelClick,
+                    enabled = !uiModel.isSaving,
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -124,6 +133,7 @@ private fun NewListDialogContent(
 @Composable
 private fun ListNameField(
     listName: String,
+    isSaving: Boolean,
     hasSaveFailed: Boolean,
     onListNameChange: (String) -> Unit,
     onDone: () -> Unit,
@@ -137,6 +147,7 @@ private fun ListNameField(
         onValueChange = onListNameChange,
         label = { Text(stringResource(R.string.new_list_dialog_name_label)) },
         placeholder = { Text(stringResource(R.string.new_list_dialog_name_placeholder)) },
+        readOnly = isSaving,
         isError = hasSaveFailed,
         supportingText = if (hasSaveFailed) {
             { Text(stringResource(R.string.new_list_dialog_save_failed)) }

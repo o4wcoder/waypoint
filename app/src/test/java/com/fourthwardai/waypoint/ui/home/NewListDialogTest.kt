@@ -1,5 +1,8 @@
 package com.fourthwardai.waypoint.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -67,12 +70,26 @@ class NewListDialogTest {
     }
 
     @Test
-    fun `add is disabled while the list is saving`() {
-        showDialog(uiModel = NewListDialogUiModel(isSaving = true, hasSaveFailed = false))
-
+    fun `add is disabled and the name can't be edited while the list is saving`() {
+        var uiModel by mutableStateOf(NewListDialogUiModel(isSaving = false, hasSaveFailed = false))
+        composeRule.setContent {
+            WaypointTheme {
+                NewListDialog(uiModel = uiModel, onListNameSubmitted = {}, onDismiss = {})
+            }
+        }
         composeRule.onNode(hasSetTextAction()).performTextInput("Packing")
 
+        uiModel = uiModel.copy(isSaving = true)
+
         composeRule.onNodeWithText("Add").assertIsNotEnabled()
+        composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `cancel is disabled while the list is saving`() {
+        showDialog(uiModel = NewListDialogUiModel(isSaving = true, hasSaveFailed = false))
+
+        composeRule.onNodeWithText("Cancel").assertIsNotEnabled()
     }
 
     @Test

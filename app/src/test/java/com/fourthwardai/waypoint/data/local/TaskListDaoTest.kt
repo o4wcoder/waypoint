@@ -36,7 +36,7 @@ class TaskListDaoTest {
     }
 
     @Test
-    fun `lists are ordered by creation and count only their open tasks`() = runTest {
+    fun `lists are ordered by creation time and count only their remaining tasks`() = runTest {
         val readingId = taskListDao.insertTaskList(newTaskList(name = "Reading", createdAtMillis = 2))
         val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries", createdAtMillis = 1))
         taskListDao.insertTaskList(newTaskList(name = "Empty", createdAtMillis = 3))
@@ -70,7 +70,7 @@ class TaskListDaoTest {
     }
 
     @Test
-    fun `inbox count includes only open tasks without a list`() = runTest {
+    fun `inbox count includes only remaining tasks without a list`() = runTest {
         val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
         taskDao.insertTask(newTask(title = "Call the plumber", listId = null))
         taskDao.insertTask(newTask(title = "Done already", listId = null, isCompleted = true))

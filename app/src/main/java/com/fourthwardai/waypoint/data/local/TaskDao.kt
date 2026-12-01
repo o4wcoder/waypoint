@@ -26,7 +26,7 @@ interface TaskDao {
     @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0 AND list_id IS NULL")
     fun observeRemainingInboxTaskCount(): Flow<Int>
 
-    /** Counts open tasks due on [date] or earlier, so overdue tasks stay in Today. */
+    /** Counts remaining tasks due on [date] or earlier, so overdue tasks stay in Today. */
     @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0 AND due_date <= :date")
     fun observeRemainingTaskCountDueBy(date: LocalDate): Flow<Int>
 

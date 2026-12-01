@@ -5,6 +5,7 @@ import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.domain.TaskListRepository
 import com.fourthwardai.waypoint.domain.TaskListSummary
 import java.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,6 +22,9 @@ class FakeTaskListRepository(
     /** When true, [createTaskList] throws as Room does when the insert fails, for example when storage is full. */
     var shouldFailToCreateTaskList = false
 
+    /** When set, [createTaskList] waits until it completes, so tests can act while a save is running. */
+    var taskListCreationGate: CompletableDeferred<Unit>? = null
+
     override fun observeTaskListSummaries(): Flow<List<TaskListSummary>> =
         combine(taskLists, taskRepository.observeTasks()) { lists, tasks ->
             lists.sortedWith(compareBy<TaskList> { it.createdAt }.thenBy { it.id }).map { taskList ->
@@ -33,6 +37,7 @@ class FakeTaskListRepository(
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         require(name.isNotBlank()) { "List name must not be blank" }
+        taskListCreationGate?.await()
         check(!shouldFailToCreateTaskList) { "Simulated insert failure" }
         require(name.trim().length <= TaskList.MAX_NAME_LENGTH_CHARS) {
             "List name must be at most ${TaskList.MAX_NAME_LENGTH_CHARS} characters"

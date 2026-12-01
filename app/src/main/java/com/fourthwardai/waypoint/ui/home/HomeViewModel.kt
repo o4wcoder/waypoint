@@ -50,7 +50,9 @@ class HomeViewModel @Inject constructor(
         mutableNewListDialog.value = NewListDialogUiModel(isSaving = false, hasSaveFailed = false)
     }
 
+    /** Ignored while a save is running, so the save can't close or show its error on a dialog opened after it. */
     fun closeNewListDialog() {
+        if (mutableNewListDialog.value?.isSaving == true) return
         mutableNewListDialog.value = null
     }
 
