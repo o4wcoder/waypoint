@@ -9,6 +9,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
+import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.testing.MutableClock
 import java.time.Duration
@@ -60,6 +61,23 @@ class RoomTaskListRepositoryTest {
     @Test
     fun `blank list name is rejected`() = runTest {
         assertFailure { taskListRepository.createTaskList(name = " ") }.isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `list name longer than the limit is rejected`() = runTest {
+        val tooLongName = "a".repeat(TaskList.MAX_NAME_LENGTH + 1)
+
+        assertFailure { taskListRepository.createTaskList(name = tooLongName) }
+            .isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `list name at the limit is kept, ignoring surrounding spaces`() = runTest {
+        val longestName = "a".repeat(TaskList.MAX_NAME_LENGTH)
+
+        taskListRepository.createTaskList(name = "  $longestName  ")
+
+        assertThat(taskListRepository.observeTaskListSummaries().first().single().taskList.name).isEqualTo(longestName)
     }
 
     @Test

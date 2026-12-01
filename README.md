@@ -4,7 +4,7 @@
 
 ## Status
 
-🚧 **Foundation in progress.** The project setup (build tooling, dependency injection, the Room database, tests and CI) is in place. The first screen, the Lists home, shows the Inbox, Today and the user's lists. Debug builds fill it with sample lists until lists can be created in the app.
+🚧 **Foundation in progress.** The project setup (build tooling, dependency injection, the Room database, tests and CI) is in place. The first screen, Home, shows the Inbox, Today and the user's lists, and lets the user create new lists.
 
 ## Highlights
 

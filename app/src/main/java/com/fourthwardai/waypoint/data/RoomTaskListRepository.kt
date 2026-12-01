@@ -5,6 +5,7 @@ import com.fourthwardai.waypoint.data.local.TaskListEntity
 import com.fourthwardai.waypoint.data.local.TaskListWithRemainingCount
 import com.fourthwardai.waypoint.data.local.toTaskListSummary
 import com.fourthwardai.waypoint.di.IoDispatcher
+import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.domain.TaskListRepository
 import com.fourthwardai.waypoint.domain.TaskListSummary
@@ -29,6 +30,9 @@ class RoomTaskListRepository @Inject constructor(
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         val trimmedName = name.trim()
         require(trimmedName.isNotEmpty()) { "List name must not be blank" }
+        require(trimmedName.length <= TaskList.MAX_NAME_LENGTH) {
+            "List name must be at most ${TaskList.MAX_NAME_LENGTH} characters"
+        }
         val nowMillis = clock.millis()
         return withContext(ioDispatcher) {
             taskListDao.insertTaskList(

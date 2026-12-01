@@ -30,6 +30,9 @@ class FakeTaskListRepository(
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         require(name.isNotBlank()) { "List name must not be blank" }
+        require(name.trim().length <= TaskList.MAX_NAME_LENGTH) {
+            "List name must be at most ${TaskList.MAX_NAME_LENGTH} characters"
+        }
         val now = clock.instant()
         val taskList =
             TaskList(id = ++lastTaskListId, name = name.trim(), icon = icon, createdAt = now, updatedAt = now)

@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,17 @@ class NewListDialogTest {
         composeRule.onNodeWithText("Add").performClick()
 
         assertThat(addedListNames).containsExactly("Packing checklist")
+    }
+
+    @Test
+    fun `typing stops at the list name limit`() {
+        val addedListNames = mutableListOf<String>()
+        showDialog(onAddClick = { addedListNames += it })
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("a".repeat(TaskList.MAX_NAME_LENGTH + 5))
+        composeRule.onNodeWithText("Add").performClick()
+
+        assertThat(addedListNames).containsExactly("a".repeat(TaskList.MAX_NAME_LENGTH))
     }
 
     @Test

@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.fourthwardai.waypoint.R
+import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
@@ -70,7 +71,7 @@ private fun NewListDialogContent(onAddClick: (listName: String) -> Unit, onCance
             )
             ListNameField(
                 listName = listName,
-                onListNameChange = { listName = it },
+                onListNameChange = { listName = it.take(TaskList.MAX_NAME_LENGTH) },
                 onDone = { if (canAdd) onAddClick(listName.trim()) },
             )
             Row(

@@ -3,9 +3,11 @@ package com.fourthwardai.waypoint.ui.home
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.testing.FakeTaskListRepository
 import com.fourthwardai.waypoint.testing.FakeTaskRepository
@@ -65,6 +67,51 @@ class HomeViewModelTest {
             val uiModel = awaitItem() ?: awaitItem()
             assertThat(uiModel!!.listCount).isEqualTo(2)
             assertThat(uiModel.taskLists).isNull()
+        }
+    }
+
+    @Test
+    fun `a created list appears in my lists with the checklist icon`() = runTest {
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+
+        viewModel.uiModel.test {
+            val before = awaitItem() ?: awaitItem()
+            assertThat(before!!.taskLists).isNull()
+
+            viewModel.createTaskList("  Packing checklist ")
+
+            val after = expectMostRecentItem()!!
+            assertThat(after.listCount).isEqualTo(3)
+            assertThat(after.taskLists).isNotNull().containsExactly(
+                TaskListRowUiModel(
+                    id = after.taskLists!!.single().id,
+                    name = "Packing checklist",
+                    icon = TaskListIcon.Checklist,
+                    remainingTaskCount = 0,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `a blank list name creates nothing`() = runTest {
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+
+        viewModel.createTaskList("   ")
+
+        taskListRepository.observeTaskListSummaries().test {
+            assertThat(awaitItem()).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a list name longer than the limit creates nothing`() = runTest {
+        val viewModel = HomeViewModel(taskRepository, taskListRepository)
+
+        viewModel.createTaskList("a".repeat(TaskList.MAX_NAME_LENGTH + 1))
+
+        taskListRepository.observeTaskListSummaries().test {
+            assertThat(awaitItem()).isEmpty()
         }
     }
 

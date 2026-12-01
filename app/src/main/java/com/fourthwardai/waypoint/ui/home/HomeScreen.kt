@@ -68,8 +68,10 @@ fun HomeScreen(
     )
     if (isNewListDialogShown) {
         NewListDialog(
-            // TODO: Save the new list once the repository can create lists.
-            onAddClick = {},
+            onAddClick = { listName ->
+                viewModel.createTaskList(listName)
+                isNewListDialogShown = false
+            },
             onDismiss = { isNewListDialogShown = false },
         )
     }
