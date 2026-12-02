@@ -51,25 +51,41 @@ jobs:
             } catch (error) {
               // Review without the history rather than skip the review.
               core.warning(`Couldn't read earlier comments: ${error.message}`)
+              core.setOutput('earlier_reviews_markdown', 'Not available: reading the earlier comments failed.')
+              return
             }
             const relevantComments = comments.filter((comment) =>
               (comment.user.login === 'github-actions[bot]' && reviewMarkers.some((marker) => (comment.body ?? "").startsWith(marker))) ||
               comment.user.login === authorLogin)
             const maxChars = 40000
+            const truncationNote = '\n[Truncated to fit the size limit.]'
             let earlierReviews = ''
-            // Newest first, so the cap drops the oldest comments.
+            // Newest first, so the cap drops the oldest comments. A comment too long for what's left is cut short.
             for (const comment of relevantComments.reverse()) {
               const who = comment.user.login === authorLogin ? 'PR author' : 'Earlier Codex review'
-              const entry = `### ${who}, ${comment.created_at}\n${comment.body}\n\n`
-              if (earlierReviews.length + entry.length > maxChars) break
-              earlierReviews = entry + earlierReviews
+              const header = `### ${who}, ${comment.created_at}\n`
+              const remainingChars = maxChars - earlierReviews.length - header.length - 2
+              if (remainingChars <= truncationNote.length) {
+                earlierReviews = '[Older comments left out to fit the size limit.]\n\n' + earlierReviews
+                break
+              }
+              const body = comment.body ?? ''
+              const shownBody = body.length <= remainingChars
+                ? body
+                : body.slice(0, remainingChars - truncationNote.length) + truncationNote
+              earlierReviews = `${header}${shownBody}\n\n` + earlierReviews
             }
-            core.setOutput('earlier_reviews_markdown', earlierReviews || 'None. This is the first review.')
+            core.setOutput(
+              'earlier_reviews_markdown',
+              relevantComments.length > 0 ? earlierReviews : 'None. This is the first review.',
+            )
 
   review:
     name: Codex review
     # Fork and Dependabot PRs don't receive secrets; labeled runs only for the codex-review label.
+    # !cancelled(): still review, without history, if collecting the earlier reviews failed.
     if: >-
+      !cancelled() &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
@@ -140,13 +156,15 @@ jobs:
             issue, unless later changes make it wrong again; then say what changed. Don't count a finding
             as fixed only because a reply says so: check the code.
             ----
-            ${{ needs.earlier-reviews.outputs.earlier_reviews_markdown }}
+            ${{ needs.earlier-reviews.outputs.earlier_reviews_markdown || 'Not available: collecting the earlier reviews failed.' }}
             ----
 
   naming:
     name: Codex naming review
     # Fork and Dependabot PRs don't receive secrets; labeled runs only for the codex-review label.
+    # !cancelled(): still review, without history, if collecting the earlier reviews failed.
     if: >-
+      !cancelled() &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
@@ -217,7 +235,7 @@ jobs:
             suggest renaming a name that an earlier review proposed and the author applied. Raise a name
             again only if later changes make it wrong; then say what changed.
             ----
-            ${{ needs.earlier-reviews.outputs.earlier_reviews_markdown }}
+            ${{ needs.earlier-reviews.outputs.earlier_reviews_markdown || 'Not available: collecting the earlier reviews failed.' }}
             ----
 
   post:
