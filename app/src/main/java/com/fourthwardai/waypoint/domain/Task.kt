@@ -11,4 +11,6 @@ data class Task(
     val dueDate: LocalDate?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Null for a task in the Inbox. */
+    val listId: Long? = null,
 )

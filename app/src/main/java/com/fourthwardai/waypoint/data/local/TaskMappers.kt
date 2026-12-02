@@ -11,6 +11,7 @@ fun TaskEntity.toTask() = Task(
     dueDate = dueDate,
     createdAt = Instant.ofEpochMilli(createdAtMillis),
     updatedAt = Instant.ofEpochMilli(updatedAtMillis),
+    listId = listId,
 )
 
 fun Task.toTaskEntity() = TaskEntity(
@@ -21,4 +22,5 @@ fun Task.toTaskEntity() = TaskEntity(
     dueDate = dueDate,
     createdAtMillis = createdAt.toEpochMilli(),
     updatedAtMillis = updatedAt.toEpochMilli(),
+    listId = listId,
 )

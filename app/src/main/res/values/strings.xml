@@ -1,3 +1,27 @@
 <resources>
     <string name="app_name">Waypoint</string>
+
+    <string name="home_title">My Lists</string>
+    <plurals name="home_list_count">
+        <item quantity="one">%d list</item>
+        <item quantity="other">%d lists</item>
+    </plurals>
+    <plurals name="home_remaining_task_count">
+        <item quantity="one">%d task remaining</item>
+        <item quantity="other">%d tasks remaining</item>
+    </plurals>
+    <string name="home_summary">%1$s · %2$s</string>
+    <string name="home_inbox">Inbox</string>
+    <string name="home_inbox_description">Quick tasks</string>
+    <string name="home_today">Today</string>
+    <string name="home_today_description">Due today</string>
+    <string name="home_my_lists">My lists</string>
+    <string name="home_new_list">New list</string>
+
+    <string name="new_list_dialog_title">New list</string>
+    <string name="new_list_dialog_name_label">List name</string>
+    <string name="new_list_dialog_name_placeholder">e.g. Packing checklist</string>
+    <string name="new_list_dialog_cancel">Cancel</string>
+    <string name="new_list_dialog_add">Add</string>
+    <string name="new_list_dialog_save_failed">Couldn\'t save the list. Try again.</string>
 </resources>

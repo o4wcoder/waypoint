@@ -4,7 +4,7 @@
 
 ## Status
 
-🚧 **Foundation in progress.** The project setup (build tooling, dependency injection, the Room database, tests and CI) is being built through issues [#1–#18](https://github.com/o4wcoder/waypoint/issues). There is no UI yet.
+🚧 **Foundation in progress.** The project setup (build tooling, dependency injection, the Room database, tests and CI) is in place. The first screen, Home, shows the Inbox, Today and the user's lists, and lets the user create new lists.
 
 ## Highlights
 
