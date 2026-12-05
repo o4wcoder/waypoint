@@ -1,6 +1,7 @@
 package com.fourthwardai.waypoint.ui.tasklist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +17,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -73,10 +75,19 @@ fun TaskListScreen(
                     TaskListAlertType.NewTaskAlert -> {
                         NewTaskDialog(
                             onTaskTitleSubmitted = {
-                                uiModel.uiModel.eventSink(TaskListEvent.NewTaskDialogDismissed)
                                 uiModel.uiModel.eventSink(TaskListEvent.NewTaskTitleSubmitted(it))
                             },
-                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.NewTaskDialogDismissed) },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.AlertDismissed) },
+                        )
+                    }
+
+                    TaskListAlertType.DeleteTaskListAlert -> {
+                        DeleteTaskListDialog(
+                            taskListName = uiModel.uiModel.title.asString(),
+                            onDeleteConfirmed = {
+                                uiModel.uiModel.eventSink(TaskListEvent.DeleteTaskListConfirmed)
+                            },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.AlertDismissed) },
                         )
                     }
                 }
@@ -99,6 +110,9 @@ fun TaskListContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit, modifier
             TaskListHeader(
                 title = uiModel?.title?.asString(),
                 onBackClick = onBackClick,
+                onDeleteTaskListClick = uiModel?.takeIf { it.canDeleteTaskList }?.let {
+                    { it.eventSink(TaskListEvent.DeleteTaskListClicked) }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
@@ -137,7 +151,13 @@ fun TaskListContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit, modifier
 }
 
 @Composable
-private fun TaskListHeader(title: String?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TaskListHeader(
+    title: String?,
+    onBackClick: () -> Unit,
+    /** Null hides the delete button. */
+    onDeleteTaskListClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -149,13 +169,23 @@ private fun TaskListHeader(title: String?, onBackClick: () -> Unit, modifier: Mo
                 contentDescription = stringResource(R.string.task_list_back),
             )
         }
-        title?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
+        Box(modifier = Modifier.weight(1f)) {
+            title?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+        }
+        onDeleteTaskListClick?.let {
+            IconButton(onClick = it, modifier = Modifier.offset(x = WaypointSpacing.gutterSm)) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.task_list_delete_list),
+                )
+            }
         }
     }
 }
@@ -254,6 +284,7 @@ private fun TaskListContentPreview() {
                     TaskRowUiModel(id = 4, title = "Sparkling water 12-pack", isCompleted = true),
                 ),
                 emptyTasksMessage = null,
+                canDeleteTaskList = true,
                 alert = null,
                 eventSink = {},
             ),

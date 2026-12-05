@@ -31,7 +31,7 @@ import timber.log.Timber
 class TaskListViewModel @AssistedInject constructor(
     @Assisted private val taskGroup: TaskGroup,
     private val taskRepository: TaskRepository,
-    taskListRepository: TaskListRepository,
+    private val taskListRepository: TaskListRepository,
     private val clock: Clock,
 ) : ViewModel() {
     /**
@@ -43,7 +43,7 @@ class TaskListViewModel @AssistedInject constructor(
 
     private val dataState = MutableStateFlow(TaskListDataState())
 
-    val uiState: StateFlow<TaskListUiState> = observeUiState(taskListRepository)
+    val uiState: StateFlow<TaskListUiState> = observeUiState()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TaskListUiState.Loading)
 
     /**
@@ -71,6 +71,7 @@ class TaskListViewModel @AssistedInject constructor(
      * added from Today has no list and is due today, so it shows up there. Ignored for blank titles.
      */
     private fun createTask(title: String) {
+        dismissAlert()
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) return
         viewModelScope.launch {
@@ -93,8 +94,26 @@ class TaskListViewModel @AssistedInject constructor(
         }
     }
 
+    /**
+     * Deletes the user's list and its tasks. The screen closes once the list is gone, as it does for any missing list.
+     * If the delete fails, the screen stays open.
+     */
+    private fun deleteTaskList() {
+        dismissAlert()
+        if (taskGroup !is TaskGroup.UserList) return
+        viewModelScope.launch {
+            try {
+                taskListRepository.deleteTaskList(taskGroup.taskListId)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Timber.e(exception, "Couldn't delete a list")
+            }
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeUiState(taskListRepository: TaskListRepository): Flow<TaskListUiState> = when (taskGroup) {
+    private fun observeUiState(): Flow<TaskListUiState> = when (taskGroup) {
         TaskGroup.Inbox ->
             combine(
                 dataState,
@@ -152,7 +171,7 @@ class TaskListViewModel @AssistedInject constructor(
         when (event) {
             TaskListEvent.AddTaskClicked -> showAlert(TaskListAlertType.NewTaskAlert)
 
-            TaskListEvent.NewTaskDialogDismissed -> dismissAlert()
+            TaskListEvent.AlertDismissed -> dismissAlert()
 
             is TaskListEvent.NewTaskTitleSubmitted -> createTask(event.title)
 
@@ -160,6 +179,10 @@ class TaskListViewModel @AssistedInject constructor(
                 taskId = event.taskId,
                 isCompleted = event.isCompleted,
             )
+
+            TaskListEvent.DeleteTaskListClicked -> showAlert(TaskListAlertType.DeleteTaskListAlert)
+
+            TaskListEvent.DeleteTaskListConfirmed -> deleteTaskList()
         }
     }
 
@@ -173,6 +196,7 @@ class TaskListViewModel @AssistedInject constructor(
             title = title,
             tasks = tasks.map { TaskRowUiModel(id = it.id, title = it.title, isCompleted = it.isCompleted) },
             emptyTasksMessage = if (tasks.isEmpty()) UiText.StringResource(emptyTasksMessageResId) else null,
+            canDeleteTaskList = taskGroup is TaskGroup.UserList,
             alert = dataState.alertType,
             eventSink = ::onEvent,
         ),

@@ -8,6 +8,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fourthwardai.waypoint.R
@@ -53,6 +54,7 @@ class TaskListViewModelTest {
                         TaskRowUiModel(id = breadId, title = "Bread", isCompleted = true),
                     ),
                     emptyTasksMessage = null,
+                    canDeleteTaskList = true,
                     alert = null,
                     eventSink = uiModel.eventSink,
                 ),
@@ -88,6 +90,7 @@ class TaskListViewModelTest {
                     title = UiText.StringResource(R.string.task_list_inbox),
                     tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = false)),
                     emptyTasksMessage = null,
+                    canDeleteTaskList = false,
                     alert = null,
                     eventSink = uiModel.eventSink,
                 ),
@@ -131,6 +134,7 @@ class TaskListViewModelTest {
                         title = UiText.StringResource(R.string.task_list_today),
                         tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = true)),
                         emptyTasksMessage = null,
+                        canDeleteTaskList = false,
                         alert = null,
                         eventSink = uiModel.eventSink,
                     ),
@@ -237,6 +241,59 @@ class TaskListViewModelTest {
     }
 
     @Test
+    fun `only the user's lists can be deleted`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+
+        assertThat(newViewModel(groceriesId).loadedUiModel().canDeleteTaskList).isTrue()
+        assertThat(newViewModel(TaskGroup.Inbox).loadedUiModel().canDeleteTaskList).isFalse()
+        assertThat(newViewModel(TaskGroup.Today).loadedUiModel().canDeleteTaskList).isFalse()
+    }
+
+    @Test
+    fun `tapping delete asks to confirm, and cancelling keeps the list`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val viewModel = newViewModel(groceriesId)
+
+        viewModel.sendEvent(TaskListEvent.DeleteTaskListClicked)
+        assertThat(viewModel.loadedUiModel().alert).isEqualTo(TaskListAlertType.DeleteTaskListAlert)
+
+        viewModel.sendEvent(TaskListEvent.AlertDismissed)
+        assertThat(viewModel.loadedUiModel().alert).isNull()
+        assertThat(taskListRepository.observeTaskList(groceriesId).first()).isNotNull()
+    }
+
+    @Test
+    fun `confirming delete removes the list and its tasks and closes the screen`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+        taskRepository.createTask(title = "Call the plumber")
+        val viewModel = newViewModel(groceriesId)
+
+        viewModel.uiState.test {
+            val uiModel = awaitLoadedUiModel()
+            uiModel.eventSink(TaskListEvent.DeleteTaskListClicked)
+            uiModel.eventSink(TaskListEvent.DeleteTaskListConfirmed)
+
+            assertThat(expectMostRecentItem()).isEqualTo(TaskListUiState.TaskListMissing)
+        }
+        assertThat(taskRepository.currentTasks.map { it.title }).containsExactly("Call the plumber")
+    }
+
+    @Test
+    fun `a failed delete closes the dialog and keeps the screen open`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskListRepository.shouldFailToDeleteTaskList = true
+        val viewModel = newViewModel(groceriesId)
+
+        viewModel.sendEvent(TaskListEvent.DeleteTaskListClicked)
+        viewModel.sendEvent(TaskListEvent.DeleteTaskListConfirmed)
+
+        val uiModel = viewModel.loadedUiModel()
+        assertThat(uiModel.title).isEqualTo(UiText.UserText("Groceries"))
+        assertThat(uiModel.alert).isNull()
+    }
+
+    @Test
     fun `marking a task completed and then not completed stores both`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         val milkId = taskRepository.createTask(title = "Milk", listId = groceriesId)
@@ -268,17 +325,19 @@ class TaskListViewModelTest {
         viewModel.sendEvent(TaskListEvent.AddTaskClicked)
         assertThat(viewModel.loadedUiModel().alert).isEqualTo(TaskListAlertType.NewTaskAlert)
 
-        viewModel.sendEvent(TaskListEvent.NewTaskDialogDismissed)
+        viewModel.sendEvent(TaskListEvent.AlertDismissed)
         assertThat(viewModel.loadedUiModel().alert).isNull()
     }
 
     @Test
-    fun `a created task is trimmed and stored in this list`() = runTest {
+    fun `a created task is trimmed, stored in this list and closes the dialog`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         val viewModel = newViewModel(groceriesId)
+        viewModel.sendEvent(TaskListEvent.AddTaskClicked)
 
         viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("  Oat milk "))
 
+        assertThat(viewModel.loadedUiModel().alert).isNull()
         assertThat(taskRepository.currentTasks.map { it.title to it.listId }).containsExactly("Oat milk" to groceriesId)
     }
 

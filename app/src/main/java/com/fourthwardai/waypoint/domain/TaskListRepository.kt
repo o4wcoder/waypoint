@@ -14,4 +14,7 @@ interface TaskListRepository {
      * [TaskList.MAX_NAME_LENGTH_CHARS] after trimming.
      */
     suspend fun createTaskList(name: String, icon: TaskListIcon = TaskListIcon.Checklist): Long
+
+    /** Deletes the list and every task in it. Returns false when the list doesn't exist. */
+    suspend fun deleteTaskList(taskListId: Long): Boolean
 }

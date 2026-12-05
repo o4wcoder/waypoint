@@ -39,10 +39,16 @@ class FakeTaskListRepository(
     override fun observeTaskList(taskListId: Long): Flow<TaskList?> =
         taskLists.map { lists -> lists.find { it.id == taskListId } }
 
+    /** When true, [deleteTaskList] throws as Room does when the delete fails. */
+    var shouldFailToDeleteTaskList = false
+
     /** Removes the list and its tasks, as Room's cascading foreign key does. */
-    fun deleteTaskList(taskListId: Long) {
+    override suspend fun deleteTaskList(taskListId: Long): Boolean {
+        check(!shouldFailToDeleteTaskList) { "Simulated delete failure" }
+        val exists = taskLists.value.any { it.id == taskListId }
         taskLists.update { lists -> lists.filterNot { it.id == taskListId } }
         taskRepository.deleteTasksInList(taskListId)
+        return exists
     }
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {

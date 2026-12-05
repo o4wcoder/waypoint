@@ -50,4 +50,8 @@ class RoomTaskListRepository @Inject constructor(
             )
         }
     }
+
+    override suspend fun deleteTaskList(taskListId: Long): Boolean = withContext(ioDispatcher) {
+        taskListDao.deleteTaskList(taskListId) > 0
+    }
 }
