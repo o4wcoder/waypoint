@@ -74,6 +74,9 @@ androidComponents {
                     "androidx.profileinstaller.ProfileInstallReceiver",
                     // The launcher activity. It must be exported so the home screen can start the app.
                     "com.fourthwardai.waypoint.MainActivity",
+                    // App Functions. Protected by android.permission.BIND_APP_FUNCTION_SERVICE, which only the system
+                    // holds, so only the system's App Functions service can bind to it.
+                    "com.fourthwardai.waypoint.appfunctions.TaskAppFunctionService",
                 ),
             )
             verificationReport.set(layout.buildDirectory.file("reports/manifest-security/${variant.name}.txt"))
@@ -110,6 +113,8 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)

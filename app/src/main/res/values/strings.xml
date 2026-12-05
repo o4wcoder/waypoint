@@ -42,4 +42,7 @@
     <string name="delete_task_list_dialog_title">Delete %1$s?</string>
     <string name="delete_task_list_dialog_cancel">Cancel</string>
     <string name="delete_task_list_dialog_ok">OK</string>
+
+    <!-- App Functions Description of app for agents -->
+    <string name="user_visible_description">Waypoint is a task manager Android app. It stores lists of tasks. In each task list is a list of tasks that can be completed and marked done.</string>
 </resources>
