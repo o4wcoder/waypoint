@@ -56,7 +56,6 @@ fun TaskListScreen(
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val newTaskDialog by viewModel.newTaskDialog.collectAsStateWithLifecycle()
     val currentOnCloseRequested by rememberUpdatedState(onCloseRequested)
 
     LaunchedEffect(uiState) {
@@ -69,12 +68,18 @@ fun TaskListScreen(
                 uiModel = uiModel.uiModel,
                 onBackClick = onCloseRequested,
             )
-            newTaskDialog?.let {
-                NewTaskDialog(
-                    uiModel = it,
-                    onTaskTitleSubmitted = { uiModel.uiModel.eventSink(TaskListEvent.CreateTaskClick(it)) },
-                    onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissDialog) },
-                )
+            uiModel.uiModel.alert?.let { alertType ->
+                when (alertType) {
+                    TaskListAlertType.NewTaskAlert -> {
+                        NewTaskDialog(
+                            onTaskTitleSubmitted = {
+                                uiModel.uiModel.eventSink(TaskListEvent.DismissDialog)
+                                uiModel.uiModel.eventSink(TaskListEvent.CreateTaskClick(it))
+                            },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissDialog) },
+                        )
+                    }
+                }
             }
         }
 
@@ -249,6 +254,7 @@ private fun TaskListContentPreview() {
                     TaskRowUiModel(id = 4, title = "Sparkling water 12-pack", isCompleted = true),
                 ),
                 emptyTasksMessage = null,
+                alert = null,
                 eventSink = {},
             ),
             onBackClick = {},

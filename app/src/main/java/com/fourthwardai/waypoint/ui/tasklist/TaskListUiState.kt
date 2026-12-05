@@ -18,6 +18,7 @@ data class TaskListUiModel(
     val tasks: List<TaskRowUiModel>,
     /** Null when there are tasks to show. */
     val emptyTasksMessage: UiText?,
+    val alert: TaskListAlertType?,
     val eventSink: (TaskListEvent) -> Unit,
 )
 

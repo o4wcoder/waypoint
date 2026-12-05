@@ -50,7 +50,6 @@ fun WaypointDialogSurface(title: String, modifier: Modifier = Modifier, content:
 fun DialogCancelAndConfirmButtons(
     cancelLabel: String,
     confirmLabel: String,
-    isCancelEnabled: Boolean,
     isConfirmEnabled: Boolean,
     onCancelClick: () -> Unit,
     onConfirmClick: () -> Unit,
@@ -62,7 +61,6 @@ fun DialogCancelAndConfirmButtons(
     ) {
         Button(
             onClick = onCancelClick,
-            enabled = isCancelEnabled,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

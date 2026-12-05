@@ -32,43 +32,28 @@ import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
 @Composable
-fun NewTaskDialog(
-    uiModel: NewTaskDialogUiModel,
-    onTaskTitleSubmitted: (taskTitle: String) -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun NewTaskDialog(onTaskTitleSubmitted: (taskTitle: String) -> Unit, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            dismissOnBackPress = !uiModel.isSaving,
-            dismissOnClickOutside = !uiModel.isSaving,
-        ),
     ) {
-        NewTaskDialogContent(uiModel = uiModel, onTaskTitleSubmitted = onTaskTitleSubmitted, onCancelClick = onDismiss)
+        NewTaskDialogContent(onTaskTitleSubmitted = onTaskTitleSubmitted, onCancelClick = onDismiss)
     }
 }
 
 @Composable
-private fun NewTaskDialogContent(
-    uiModel: NewTaskDialogUiModel,
-    onTaskTitleSubmitted: (taskTitle: String) -> Unit,
-    onCancelClick: () -> Unit,
-) {
+private fun NewTaskDialogContent(onTaskTitleSubmitted: (taskTitle: String) -> Unit, onCancelClick: () -> Unit) {
     var taskTitle by rememberSaveable { mutableStateOf("") }
-    val canAdd = taskTitle.isNotBlank() && !uiModel.isSaving
+    val canAdd = taskTitle.isNotBlank()
 
     WaypointDialogSurface(title = stringResource(R.string.new_task_dialog_title)) {
         TaskTitleField(
             taskTitle = taskTitle,
-            isSaving = uiModel.isSaving,
-            hasSaveFailed = uiModel.hasSaveFailed,
             onTaskTitleChange = { taskTitle = it.withLineBreaksAsSpaces() },
             onDone = { if (canAdd) onTaskTitleSubmitted(taskTitle.trim()) },
         )
         DialogCancelAndConfirmButtons(
             cancelLabel = stringResource(R.string.new_task_dialog_cancel),
             confirmLabel = stringResource(R.string.new_task_dialog_add),
-            isCancelEnabled = !uiModel.isSaving,
             isConfirmEnabled = canAdd,
             onCancelClick = onCancelClick,
             onConfirmClick = { onTaskTitleSubmitted(taskTitle.trim()) },
@@ -81,13 +66,7 @@ private fun NewTaskDialogContent(
  * Past [TASK_TITLE_FIELD_MAX_LINES] it scrolls.
  */
 @Composable
-private fun TaskTitleField(
-    taskTitle: String,
-    isSaving: Boolean,
-    hasSaveFailed: Boolean,
-    onTaskTitleChange: (String) -> Unit,
-    onDone: () -> Unit,
-) {
+private fun TaskTitleField(taskTitle: String, onTaskTitleChange: (String) -> Unit, onDone: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -96,13 +75,6 @@ private fun TaskTitleField(
         value = taskTitle,
         onValueChange = onTaskTitleChange,
         placeholder = { Text(stringResource(R.string.new_task_dialog_title_placeholder)) },
-        readOnly = isSaving,
-        isError = hasSaveFailed,
-        supportingText = if (hasSaveFailed) {
-            { Text(stringResource(R.string.new_task_dialog_save_failed)) }
-        } else {
-            null
-        },
         minLines = TASK_TITLE_FIELD_MIN_LINES,
         maxLines = TASK_TITLE_FIELD_MAX_LINES,
         textStyle = MaterialTheme.typography.bodyLarge,
@@ -143,7 +115,6 @@ private fun NewTaskDialogContentPreview() {
     WaypointTheme {
         Box(modifier = Modifier.padding(WaypointSpacing.gutterLg)) {
             NewTaskDialogContent(
-                uiModel = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false),
                 onTaskTitleSubmitted = {},
                 onCancelClick = {},
             )

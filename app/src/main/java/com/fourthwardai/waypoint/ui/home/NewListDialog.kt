@@ -69,7 +69,6 @@ private fun NewListDialogContent(
         DialogCancelAndConfirmButtons(
             cancelLabel = stringResource(R.string.new_list_dialog_cancel),
             confirmLabel = stringResource(R.string.new_list_dialog_add),
-            isCancelEnabled = !uiModel.isSaving,
             isConfirmEnabled = canAdd,
             onCancelClick = onCancelClick,
             onConfirmClick = { onListNameSubmitted(listName.trim()) },
