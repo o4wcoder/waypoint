@@ -18,6 +18,8 @@ data class TaskListUiModel(
     val tasks: List<TaskRowUiModel>,
     /** Null when there are tasks to show. */
     val emptyTasksMessage: UiText?,
+    /** True only for the user's own lists: Inbox and Today aren't stored lists, so they can't be deleted. */
+    val canDeleteTaskList: Boolean,
     val alert: TaskListAlertType?,
     val eventSink: (TaskListEvent) -> Unit,
 )

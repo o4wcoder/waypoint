@@ -8,8 +8,10 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
 import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
@@ -95,6 +97,19 @@ class RoomTaskListRepositoryTest {
 
         assertThat(summaries.map { it.taskList.name to it.remainingTaskCount })
             .containsExactly("Groceries" to 1, "Reading" to 0)
+    }
+
+    @Test
+    fun `deleting a list removes it and its tasks, and reports whether it existed`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+        taskRepository.createTask(title = "Call the plumber")
+
+        assertThat(taskListRepository.deleteTaskList(groceriesId)).isTrue()
+        assertThat(taskListRepository.deleteTaskList(groceriesId)).isFalse()
+
+        assertThat(taskListRepository.observeTaskList(groceriesId).first()).isNull()
+        assertThat(taskRepository.observeTasks().first().map { it.title }).containsExactly("Call the plumber")
     }
 
     @Test

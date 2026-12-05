@@ -32,6 +32,7 @@ class TaskListContentTest {
             TaskRowUiModel(id = 2, title = "Sparkling water", isCompleted = true),
         ),
         emptyTasksMessage = null,
+        canDeleteTaskList = true,
         alert = null,
         eventSink = { sentEvents += it },
     )
@@ -87,11 +88,28 @@ class TaskListContentTest {
     }
 
     @Test
+    fun `the delete button reports taps`() {
+        showContent(uiModel)
+
+        composeRule.onNodeWithContentDescription("Delete list").performClick()
+
+        assertThat(sentEvents).containsExactly(TaskListEvent.DeleteTaskListClicked)
+    }
+
+    @Test
+    fun `the delete button is hidden when the list can't be deleted`() {
+        showContent(uiModel.copy(canDeleteTaskList = false))
+
+        composeRule.onNodeWithContentDescription("Delete list").assertDoesNotExist()
+    }
+
+    @Test
     fun `only the back button shows before the list loads`() {
         showContent(uiModel = null)
 
         composeRule.onNodeWithContentDescription("Back to lists").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add task").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete list").assertDoesNotExist()
         composeRule.onNodeWithText("No tasks yet").assertDoesNotExist()
     }
 

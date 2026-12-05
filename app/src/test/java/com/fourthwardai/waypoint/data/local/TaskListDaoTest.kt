@@ -9,6 +9,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -121,11 +122,30 @@ class TaskListDaoTest {
         taskListDao.observeTaskList(groceriesId).test {
             assertThat(awaitItem()?.name).isEqualTo("Groceries")
 
-            database.openHelper.writableDatabase.execSQL("DELETE FROM task_lists WHERE id = ?", arrayOf(groceriesId))
-            database.invalidationTracker.refreshAsync()
+            taskListDao.deleteTaskList(groceriesId)
 
             assertThat(awaitItem()).isNull()
         }
+    }
+
+    @Test
+    fun `deleting a list deletes its tasks and leaves other tasks`() = runTest {
+        val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
+        val readingId = taskListDao.insertTaskList(newTaskList(name = "Reading"))
+        taskDao.insertTask(newTask(title = "Milk", listId = groceriesId))
+        taskDao.insertTask(newTask(title = "Chapter 4", listId = readingId))
+        taskDao.insertTask(newTask(title = "Call the plumber", listId = null))
+
+        assertThat(taskListDao.deleteTaskList(groceriesId)).isEqualTo(1)
+
+        assertThat(taskDao.observeTasks().first().map { it.title }).containsExactly("Chapter 4", "Call the plumber")
+        assertThat(taskListDao.observeTaskListsWithRemainingCounts().first().map { it.taskList.name })
+            .containsExactly("Reading")
+    }
+
+    @Test
+    fun `deleting a missing list deletes nothing`() = runTest {
+        assertThat(taskListDao.deleteTaskList(taskListId = 42)).isEqualTo(0)
     }
 
     @Test

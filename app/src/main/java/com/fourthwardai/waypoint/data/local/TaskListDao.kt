@@ -24,6 +24,10 @@ interface TaskListDao {
     @Insert
     suspend fun insertTaskList(taskList: TaskListEntity): Long
 
+    /** Returns how many lists were deleted. The foreign key on `tasks.list_id` deletes the list's tasks too. */
+    @Query("DELETE FROM task_lists WHERE id = :taskListId")
+    suspend fun deleteTaskList(taskListId: Long): Int
+
     @Query("SELECT COUNT(*) FROM task_lists")
     suspend fun countTaskLists(): Int
 }
