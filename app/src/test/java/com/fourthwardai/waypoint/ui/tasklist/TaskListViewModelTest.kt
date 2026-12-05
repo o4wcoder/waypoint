@@ -10,11 +10,14 @@ import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.fourthwardai.waypoint.R
 import com.fourthwardai.waypoint.testing.FakeTaskListRepository
 import com.fourthwardai.waypoint.testing.FakeTaskRepository
 import com.fourthwardai.waypoint.testing.MainDispatcherRule
 import com.fourthwardai.waypoint.testing.MutableClock
+import com.fourthwardai.waypoint.ui.UiText
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -43,25 +46,118 @@ class TaskListViewModelTest {
         viewModel.uiState.test {
             assertThat(awaitLoadedUiModel()).isEqualTo(
                 TaskListUiModel(
-                    listName = "Groceries",
+                    title = UiText.UserText("Groceries"),
                     tasks = listOf(
                         TaskRowUiModel(id = milkId, title = "Milk", isCompleted = false),
                         TaskRowUiModel(id = breadId, title = "Bread", isCompleted = true),
                     ),
+                    emptyTasksMessage = null,
                 ),
             )
         }
     }
 
     @Test
-    fun `a list without tasks has no task rows`() = runTest {
+    fun `a list without tasks shows the empty message`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
 
         val viewModel = newViewModel(groceriesId)
 
         viewModel.uiState.test {
-            assertThat(awaitLoadedUiModel().tasks).isNull()
+            val uiModel = awaitLoadedUiModel()
+            assertThat(uiModel.tasks).isEmpty()
+            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.Resource(R.string.task_list_no_tasks))
         }
+    }
+
+    @Test
+    fun `inbox shows tasks without a list, titled Inbox`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val plumberId = taskRepository.createTask(title = "Call the plumber")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+
+        val viewModel = TaskListViewModel(TaskGroup.Inbox, taskRepository, taskListRepository, clock)
+
+        viewModel.uiState.test {
+            assertThat(awaitLoadedUiModel()).isEqualTo(
+                TaskListUiModel(
+                    title = UiText.Resource(R.string.task_list_inbox),
+                    tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = false)),
+                    emptyTasksMessage = null,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `today shows remaining tasks due today or overdue from any list, titled Today`() = runTest {
+        val today = LocalDate.of(2026, 12, 4)
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val milkId = taskRepository.createTask(title = "Milk", listId = groceriesId, dueDate = today.minusDays(1))
+        val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = today)
+        taskRepository.createTask(title = "Tomorrow", dueDate = today.plusDays(1))
+        taskRepository.createTask(title = "Undated")
+        val doneId = taskRepository.createTask(title = "Done already", dueDate = today)
+        taskRepository.setTaskCompleted(doneId, isCompleted = true)
+
+        val viewModel = TaskListViewModel(TaskGroup.Today, taskRepository, taskListRepository, clock)
+
+        viewModel.uiState.test {
+            val uiModel = awaitLoadedUiModel()
+            assertThat(uiModel.title).isEqualTo(UiText.Resource(R.string.task_list_today))
+            assertThat(uiModel.tasks.map { it.id }).containsExactly(milkId, plumberId)
+        }
+    }
+
+    @Test
+    fun `a task completed on today stays, struck through, until the screen is left`() = runTest {
+        val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = LocalDate.of(2026, 12, 4))
+        val viewModel = TaskListViewModel(TaskGroup.Today, taskRepository, taskListRepository, clock)
+
+        viewModel.uiState.test {
+            awaitLoadedUiModel()
+
+            viewModel.setTaskCompleted(plumberId, isCompleted = true)
+
+            assertThat(expectMostRecentItem()).isEqualTo(
+                TaskListUiState.Loaded(
+                    TaskListUiModel(
+                        title = UiText.Resource(R.string.task_list_today),
+                        tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = true)),
+                        emptyTasksMessage = null,
+                    ),
+                ),
+            )
+        }
+
+        val nextVisit = TaskListViewModel(TaskGroup.Today, taskRepository, taskListRepository, clock)
+        nextVisit.uiState.test {
+            val uiModel = awaitLoadedUiModel()
+            assertThat(uiModel.tasks).isEmpty()
+            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.Resource(R.string.task_list_nothing_due_today))
+        }
+    }
+
+    @Test
+    fun `a task added from inbox has no list and no due date`() = runTest {
+        val viewModel = TaskListViewModel(TaskGroup.Inbox, taskRepository, taskListRepository, clock)
+
+        viewModel.createTask("Call the plumber")
+
+        val task = taskRepository.currentTasks.single()
+        assertThat(task.listId).isNull()
+        assertThat(task.dueDate).isNull()
+    }
+
+    @Test
+    fun `a task added from today has no list and is due today`() = runTest {
+        val viewModel = TaskListViewModel(TaskGroup.Today, taskRepository, taskListRepository, clock)
+
+        viewModel.createTask("Call the plumber")
+
+        val task = taskRepository.currentTasks.single()
+        assertThat(task.listId).isNull()
+        assertThat(task.dueDate).isEqualTo(LocalDate.of(2026, 12, 4))
     }
 
     @Test
@@ -176,7 +272,8 @@ class TaskListViewModelTest {
         assertThat(taskRepository.currentTasks.map { it.title }).containsExactly("Oat milk")
     }
 
-    private fun newViewModel(taskListId: Long) = TaskListViewModel(taskListId, taskRepository, taskListRepository)
+    private fun newViewModel(taskListId: Long) =
+        TaskListViewModel(TaskGroup.UserList(taskListId), taskRepository, taskListRepository, clock)
 
     private suspend fun ReceiveTurbine<TaskListUiState>.awaitLoadedUiModel(): TaskListUiModel {
         var uiState = awaitItem()

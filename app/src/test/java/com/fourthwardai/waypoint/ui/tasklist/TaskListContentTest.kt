@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import com.fourthwardai.waypoint.R
+import com.fourthwardai.waypoint.ui.UiText
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 import org.junit.Rule
 import org.junit.Test
@@ -22,11 +24,12 @@ class TaskListContentTest {
     val composeRule = createComposeRule()
 
     private val uiModel = TaskListUiModel(
-        listName = "Groceries",
+        title = UiText.UserText("Groceries"),
         tasks = listOf(
             TaskRowUiModel(id = 1, title = "Oat milk", isCompleted = false),
             TaskRowUiModel(id = 2, title = "Sparkling water", isCompleted = true),
         ),
+        emptyTasksMessage = null,
     )
 
     @Test
@@ -53,9 +56,16 @@ class TaskListContentTest {
 
     @Test
     fun `a list without tasks shows the empty message`() {
-        showContent(uiModel.copy(tasks = null))
+        showContent(uiModel.copy(tasks = emptyList(), emptyTasksMessage = UiText.Resource(R.string.task_list_no_tasks)))
 
         composeRule.onNodeWithText("No tasks yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `inbox and today titles come from string resources`() {
+        showContent(uiModel.copy(title = UiText.Resource(R.string.task_list_today)))
+
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
     }
 
     @Test

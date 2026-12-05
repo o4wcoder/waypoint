@@ -11,6 +11,15 @@ interface TaskRepository {
     /** The tasks in one list: those not yet completed first, then by due date with undated last, then oldest first. */
     fun observeTasksInList(taskListId: Long): Flow<List<Task>>
 
+    /** Tasks not in any list, ordered like [observeTasksInList]. */
+    fun observeInboxTasks(): Flow<List<Task>>
+
+    /**
+     * Tasks not yet completed that are due today or overdue, from any list, plus the tasks in [alsoIncludedTaskIds]
+     * whatever their state, so a task completed on the Today screen can stay there. Ordered like [observeTasksInList].
+     */
+    fun observeTodayTasks(alsoIncludedTaskIds: Set<Long> = emptySet()): Flow<List<Task>>
+
     /** The number of tasks not yet completed, across the Inbox and every list. */
     fun observeRemainingTaskCount(): Flow<Int>
 

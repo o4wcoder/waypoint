@@ -85,6 +85,36 @@ class TaskListDaoTest {
     }
 
     @Test
+    fun `inbox tasks are those without a list, with completed tasks last`() = runTest {
+        val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
+        taskDao.insertTask(newTask(title = "Done already", isCompleted = true))
+        taskDao.insertTask(newTask(title = "Call the plumber"))
+        taskDao.insertTask(newTask(title = "Milk", listId = groceriesId))
+
+        taskDao.observeInboxTasks().test {
+            assertThat(awaitItem().map { it.title }).containsExactly("Call the plumber", "Done already")
+        }
+    }
+
+    @Test
+    fun `tasks due by a date are remaining ones due then or earlier, plus the included ids`() = runTest {
+        val today = LocalDate.of(2026, 11, 29)
+        val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
+        taskDao.insertTask(newTask(title = "Overdue, in a list", dueDate = today.minusDays(1), listId = groceriesId))
+        taskDao.insertTask(newTask(title = "Today", dueDate = today))
+        val completedTodayId = taskDao.insertTask(
+            newTask(title = "Completed here", dueDate = today, isCompleted = true),
+        )
+        taskDao.insertTask(newTask(title = "Completed elsewhere", dueDate = today, isCompleted = true))
+        taskDao.insertTask(newTask(title = "Tomorrow", dueDate = today.plusDays(1)))
+        taskDao.insertTask(newTask(title = "No due date"))
+
+        taskDao.observeRemainingTasksDueBy(today, alsoIncludedTaskIds = setOf(completedTodayId)).test {
+            assertThat(awaitItem().map { it.title }).containsExactly("Overdue, in a list", "Today", "Completed here")
+        }
+    }
+
+    @Test
     fun `observed list emits null after it is deleted`() = runTest {
         val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
 

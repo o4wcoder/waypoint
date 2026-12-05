@@ -108,7 +108,8 @@ Waypoint terms. Use these, and only for these meanings. Add a term in the same P
 - **Inbox**: tasks that aren't in any list (`listId == null`). Always shown; not a stored list.
 - **Today**: tasks not yet completed that are due today or overdue, from any list. Always shown; not a stored list.
 - **Home**: the first screen. Shows Inbox, Today and the user's lists, with totals, and creates new lists (`ui/home`, `HomeScreen`).
-- **Task list screen**: the screen showing one list's tasks, where the user completes them and adds new ones (`ui/tasklist`, `TaskListScreen`). Not "list details".
+- **Task list screen**: the screen showing the tasks of one task group, where the user completes them and adds new ones (`ui/tasklist`, `TaskListScreen`). Not "list details".
+- **Task group**: what a task list screen shows: the Inbox, Today, or one of the user's lists (`TaskGroup`). A task completed on the Today screen stays there, struck through, until the user leaves.
 - **Remaining**: not yet completed, as in "3 tasks remaining" (`remainingTaskCount`).
 - **Due date**: the date a task should be completed by. Optional. Stored as a date, not a timestamp.
 - **Theme preference**: the user's choice of System, Light or Dark appearance, stored in DataStore. Not "theme mode" or "night mode".

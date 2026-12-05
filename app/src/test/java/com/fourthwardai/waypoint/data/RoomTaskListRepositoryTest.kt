@@ -120,6 +120,20 @@ class RoomTaskListRepositoryTest {
     }
 
     @Test
+    fun `today's tasks use the clock's date`() = runTest {
+        val today = LocalDate.of(2026, 11, 29)
+        taskRepository.createTask(title = "Overdue", dueDate = today.minusDays(2))
+        taskRepository.createTask(title = "Tomorrow", dueDate = today.plusDays(1))
+        val inboxTaskId = taskRepository.createTask(title = "Call the plumber")
+
+        assertThat(taskRepository.observeTodayTasks().first().map { it.title }).containsExactly("Overdue")
+        assertThat(taskRepository.observeTodayTasks(alsoIncludedTaskIds = setOf(inboxTaskId)).first().map { it.title })
+            .containsExactly("Overdue", "Call the plumber")
+        assertThat(taskRepository.observeInboxTasks().first().map { it.title })
+            .containsExactly("Overdue", "Tomorrow", "Call the plumber")
+    }
+
+    @Test
     fun `today count uses the clock's date and includes overdue tasks`() = runTest {
         val today = LocalDate.of(2026, 11, 29)
         taskRepository.createTask(title = "Overdue", dueDate = today.minusDays(2))

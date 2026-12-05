@@ -32,6 +32,18 @@ class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskReposi
     override fun observeTasksInList(taskListId: Long): Flow<List<Task>> =
         tasks.map { list -> list.filter { it.listId == taskListId }.sortedForDisplay() }
 
+    override fun observeInboxTasks(): Flow<List<Task>> =
+        tasks.map { list -> list.filter { it.listId == null }.sortedForDisplay() }
+
+    override fun observeTodayTasks(alsoIncludedTaskIds: Set<Long>): Flow<List<Task>> {
+        val today = LocalDate.now(clock)
+        return tasks.map { list ->
+            list.filter { task ->
+                (!task.isCompleted && task.dueDate?.isAfter(today) == false) || task.id in alsoIncludedTaskIds
+            }.sortedForDisplay()
+        }
+    }
+
     override fun observeRemainingTaskCount(): Flow<Int> = tasks.map { list -> list.count { !it.isCompleted } }
 
     override fun observeRemainingInboxTaskCount(): Flow<Int> =
