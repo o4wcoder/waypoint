@@ -171,7 +171,7 @@ class TaskListViewModel @AssistedInject constructor(
         when (event) {
             TaskListEvent.AddTaskClicked -> showAlert(TaskListAlertType.NewTaskAlert)
 
-            TaskListEvent.DismissAlert -> dismissAlert()
+            TaskListEvent.AlertDismissed -> dismissAlert()
 
             is TaskListEvent.NewTaskTitleSubmitted -> createTask(event.title)
 

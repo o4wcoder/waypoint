@@ -257,7 +257,7 @@ class TaskListViewModelTest {
         viewModel.sendEvent(TaskListEvent.DeleteTaskListClicked)
         assertThat(viewModel.loadedUiModel().alert).isEqualTo(TaskListAlertType.DeleteTaskListAlert)
 
-        viewModel.sendEvent(TaskListEvent.DismissAlert)
+        viewModel.sendEvent(TaskListEvent.AlertDismissed)
         assertThat(viewModel.loadedUiModel().alert).isNull()
         assertThat(taskListRepository.observeTaskList(groceriesId).first()).isNotNull()
     }
@@ -325,7 +325,7 @@ class TaskListViewModelTest {
         viewModel.sendEvent(TaskListEvent.AddTaskClicked)
         assertThat(viewModel.loadedUiModel().alert).isEqualTo(TaskListAlertType.NewTaskAlert)
 
-        viewModel.sendEvent(TaskListEvent.DismissAlert)
+        viewModel.sendEvent(TaskListEvent.AlertDismissed)
         assertThat(viewModel.loadedUiModel().alert).isNull()
     }
 

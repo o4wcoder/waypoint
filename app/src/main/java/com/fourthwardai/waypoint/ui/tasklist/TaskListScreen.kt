@@ -77,7 +77,7 @@ fun TaskListScreen(
                             onTaskTitleSubmitted = {
                                 uiModel.uiModel.eventSink(TaskListEvent.NewTaskTitleSubmitted(it))
                             },
-                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissAlert) },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.AlertDismissed) },
                         )
                     }
 
@@ -87,7 +87,7 @@ fun TaskListScreen(
                             onDeleteConfirmed = {
                                 uiModel.uiModel.eventSink(TaskListEvent.DeleteTaskListConfirmed)
                             },
-                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissAlert) },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.AlertDismissed) },
                         )
                     }
                 }

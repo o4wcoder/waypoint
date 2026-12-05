@@ -8,7 +8,7 @@ sealed interface TaskListEvent {
 
     data class NewTaskTitleSubmitted(val title: String) : TaskListEvent
 
-    data object DismissAlert : TaskListEvent
+    data object AlertDismissed : TaskListEvent
 
     data object DeleteTaskListClicked : TaskListEvent
 
