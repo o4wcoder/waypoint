@@ -63,30 +63,30 @@ fun TaskListScreen(
         if (uiState == TaskListUiState.TaskListMissing) currentOnCloseRequested()
     }
 
-    TaskListContent(
-        uiModel = (uiState as? TaskListUiState.Loaded)?.uiModel,
-        onBackClick = onCloseRequested,
-        onTaskCompletedChange = viewModel::setTaskCompleted,
-        onAddTaskClick = viewModel::openNewTaskDialog,
-    )
-    newTaskDialog?.let {
-        NewTaskDialog(
-            uiModel = it,
-            onTaskTitleSubmitted = viewModel::createTask,
-            onDismiss = viewModel::closeNewTaskDialog,
-        )
+    when (val uiModel = uiState) {
+        is TaskListUiState.Loaded -> {
+            TaskListContent(
+                uiModel = uiModel.uiModel,
+                onBackClick = onCloseRequested,
+            )
+            newTaskDialog?.let {
+                NewTaskDialog(
+                    uiModel = it,
+                    onTaskTitleSubmitted = { uiModel.uiModel.eventSink(TaskListEvent.CreateTaskClick(it)) },
+                    onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissDialog) },
+                )
+            }
+        }
+
+        TaskListUiState.Loading -> {}
+
+        TaskListUiState.TaskListMissing -> {}
     }
 }
 
 /** Shows only the back button while [uiModel] is null, before the list has loaded. */
 @Composable
-fun TaskListContent(
-    uiModel: TaskListUiModel?,
-    onBackClick: () -> Unit,
-    onTaskCompletedChange: (taskId: Long, isCompleted: Boolean) -> Unit,
-    onAddTaskClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TaskListContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -108,7 +108,7 @@ fun TaskListContent(
         floatingActionButton = {
             uiModel?.let {
                 FloatingActionButton(
-                    onClick = onAddTaskClick,
+                    onClick = { uiModel.eventSink(TaskListEvent.AddTaskClick) },
                     shape = MaterialTheme.shapes.large,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -123,7 +123,9 @@ fun TaskListContent(
                 tasks = it.tasks,
                 emptyTasksMessage = it.emptyTasksMessage?.asString(),
                 scaffoldPadding = scaffoldPadding,
-                onTaskCompletedChange = onTaskCompletedChange,
+                onTaskCompletedChange = { taskId, isCompleted ->
+                    uiModel.eventSink(TaskListEvent.TaskCompletedClick(taskId, isCompleted))
+                },
             )
         }
     }
@@ -247,10 +249,9 @@ private fun TaskListContentPreview() {
                     TaskRowUiModel(id = 4, title = "Sparkling water 12-pack", isCompleted = true),
                 ),
                 emptyTasksMessage = null,
+                eventSink = {},
             ),
             onBackClick = {},
-            onTaskCompletedChange = { _, _ -> },
-            onAddTaskClick = {},
         )
     }
 }

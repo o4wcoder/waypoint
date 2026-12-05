@@ -63,7 +63,7 @@ class TaskListViewModel @AssistedInject constructor(
      * On Today, a task completed here stays on screen. If the change isn't stored, a task newly kept this way is let go
      * again, so a later completion from elsewhere doesn't keep it on screen.
      */
-    fun setTaskCompleted(taskId: Long, isCompleted: Boolean) {
+    private fun setTaskCompleted(taskId: Long, isCompleted: Boolean) {
         val isNewlyRetained = isCompleted && taskId !in retainedTodayTaskIds.value
         if (isNewlyRetained) retainedTodayTaskIds.update { it.withRetainedTask(taskId) }
         viewModelScope.launch {
@@ -79,12 +79,12 @@ class TaskListViewModel @AssistedInject constructor(
         }
     }
 
-    fun openNewTaskDialog() {
+    private fun openNewTaskDialog() {
         showNewTaskDialog(readyNewTaskDialog())
     }
 
     /** Ignored while a save is running, so the save can't close or show its error on a dialog opened after it. */
-    fun closeNewTaskDialog() {
+    private fun closeNewTaskDialog() {
         if (mutableNewTaskDialog.value?.isSaving == true) return
         showNewTaskDialog(null)
     }
@@ -95,7 +95,7 @@ class TaskListViewModel @AssistedInject constructor(
      * If saving fails, the dialog stays open so the user can try again. Ignored while a save is running, and for
      * blank titles.
      */
-    fun createTask(title: String) {
+    private fun createTask(title: String) {
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) return
         if (mutableNewTaskDialog.value?.isSaving == true) return
@@ -151,12 +151,28 @@ class TaskListViewModel @AssistedInject constructor(
         }
     }
 
+    private fun onEvent(event: TaskListEvent) {
+        when (event) {
+            TaskListEvent.AddTaskClick -> openNewTaskDialog()
+
+            TaskListEvent.DismissDialog -> closeNewTaskDialog()
+
+            is TaskListEvent.CreateTaskClick -> createTask(event.title)
+
+            is TaskListEvent.TaskCompletedClick -> setTaskCompleted(
+                taskId = event.taskId,
+                isCompleted = event.isCompleted,
+            )
+        }
+    }
+
     private fun loadedUiState(title: UiText, tasks: List<Task>, @StringRes emptyTasksMessageResId: Int) =
         TaskListUiState.Loaded(
             TaskListUiModel(
                 title = title,
                 tasks = tasks.map { TaskRowUiModel(id = it.id, title = it.title, isCompleted = it.isCompleted) },
                 emptyTasksMessage = if (tasks.isEmpty()) UiText.StringResource(emptyTasksMessageResId) else null,
+                eventSink = ::onEvent,
             ),
         )
 
