@@ -26,6 +26,28 @@ interface TaskDao {
     )
     fun observeTasksInList(taskListId: Long): Flow<List<TaskEntity>>
 
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE list_id IS NULL
+        ORDER BY is_completed ASC, due_date IS NULL ASC, due_date ASC, created_at_millis ASC
+        """,
+    )
+    fun observeInboxTasks(): Flow<List<TaskEntity>>
+
+    /**
+     * Remaining tasks due on [date] or earlier, so overdue tasks stay in Today, plus the tasks in
+     * [alsoIncludedTaskIds] whatever their state.
+     */
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE (is_completed = 0 AND due_date <= :date) OR id IN (:alsoIncludedTaskIds)
+        ORDER BY is_completed ASC, due_date IS NULL ASC, due_date ASC, created_at_millis ASC
+        """,
+    )
+    fun observeRemainingTasksDueByOrMatchingIds(date: LocalDate, alsoIncludedTaskIds: Set<Long>): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE id = :taskId")
     fun observeTask(taskId: Long): Flow<TaskEntity?>
 

@@ -41,16 +41,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fourthwardai.waypoint.R
+import com.fourthwardai.waypoint.ui.UiText
+import com.fourthwardai.waypoint.ui.asString
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
 @Composable
 fun TaskListScreen(
-    taskListId: Long,
-    /** Called for the back button, and when the list turns out to be missing. */
+    taskGroup: TaskGroup,
+    /** Called for the back button, and when the user's list turns out to be missing. */
     onCloseRequested: () -> Unit,
     viewModel: TaskListViewModel = hiltViewModel<TaskListViewModel, TaskListViewModel.Factory>(
-        creationCallback = { factory -> factory.create(taskListId) },
+        creationCallback = { factory -> factory.create(taskGroup) },
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,7 +92,7 @@ fun TaskListContent(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TaskListHeader(
-                listName = uiModel?.listName,
+                title = uiModel?.title?.asString(),
                 onBackClick = onBackClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -119,6 +121,7 @@ fun TaskListContent(
         uiModel?.let {
             TaskRowsOrEmptyMessage(
                 tasks = it.tasks,
+                emptyTasksMessage = it.emptyTasksMessage?.asString(),
                 scaffoldPadding = scaffoldPadding,
                 onTaskCompletedChange = onTaskCompletedChange,
             )
@@ -127,7 +130,7 @@ fun TaskListContent(
 }
 
 @Composable
-private fun TaskListHeader(listName: String?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TaskListHeader(title: String?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +142,7 @@ private fun TaskListHeader(listName: String?, onBackClick: () -> Unit, modifier:
                 contentDescription = stringResource(R.string.task_list_back),
             )
         }
-        listName?.let {
+        title?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.headlineLarge,
@@ -152,16 +155,17 @@ private fun TaskListHeader(listName: String?, onBackClick: () -> Unit, modifier:
 
 @Composable
 private fun TaskRowsOrEmptyMessage(
-    tasks: List<TaskRowUiModel>?,
+    tasks: List<TaskRowUiModel>,
+    emptyTasksMessage: String?,
     scaffoldPadding: PaddingValues,
     onTaskCompletedChange: (taskId: Long, isCompleted: Boolean) -> Unit,
 ) {
     val contentModifier = Modifier
         .fillMaxSize()
         .padding(top = scaffoldPadding.calculateTopPadding())
-    if (tasks == null) {
+    emptyTasksMessage?.let {
         Text(
-            text = stringResource(R.string.task_list_no_tasks),
+            text = it,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = contentModifier.padding(horizontal = WaypointSpacing.pageMargin),
@@ -235,13 +239,14 @@ private fun TaskListContentPreview() {
     WaypointTheme {
         TaskListContent(
             uiModel = TaskListUiModel(
-                listName = "Groceries",
+                title = UiText.UserText("Groceries"),
                 tasks = listOf(
                     TaskRowUiModel(id = 1, title = "Oat milk and cold brew", isCompleted = false),
                     TaskRowUiModel(id = 2, title = "Fresh sourdough loaf", isCompleted = false),
                     TaskRowUiModel(id = 3, title = "Baby spinach and cherry tomatoes", isCompleted = false),
                     TaskRowUiModel(id = 4, title = "Sparkling water 12-pack", isCompleted = true),
                 ),
+                emptyTasksMessage = null,
             ),
             onBackClick = {},
             onTaskCompletedChange = { _, _ -> },
