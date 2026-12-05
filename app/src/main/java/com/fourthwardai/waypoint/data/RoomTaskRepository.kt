@@ -31,6 +31,10 @@ class RoomTaskRepository @Inject constructor(
         .map { it?.toTask() }
         .flowOn(ioDispatcher)
 
+    override fun observeTasksInList(taskListId: Long): Flow<List<Task>> = taskDao.observeTasksInList(taskListId)
+        .map { tasks -> tasks.map(TaskEntity::toTask) }
+        .flowOn(ioDispatcher)
+
     override fun observeRemainingTaskCount(): Flow<Int> = taskDao.observeRemainingTaskCount().flowOn(ioDispatcher)
 
     override fun observeRemainingInboxTaskCount(): Flow<Int> =

@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -66,6 +67,34 @@ class TaskListDaoTest {
 
         taskDao.observeTasks().test {
             assertThat(awaitItem().map { it.title }).containsExactly("Inbox task")
+        }
+    }
+
+    @Test
+    fun `a list's tasks leave out other lists and the inbox, with completed tasks last`() = runTest {
+        val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
+        val readingId = taskListDao.insertTaskList(newTaskList(name = "Reading"))
+        taskDao.insertTask(newTask(title = "Bread", listId = groceriesId, isCompleted = true))
+        taskDao.insertTask(newTask(title = "Milk", listId = groceriesId))
+        taskDao.insertTask(newTask(title = "Chapter 4", listId = readingId))
+        taskDao.insertTask(newTask(title = "Inbox task", listId = null))
+
+        taskDao.observeTasksInList(groceriesId).test {
+            assertThat(awaitItem().map { it.title }).containsExactly("Milk", "Bread")
+        }
+    }
+
+    @Test
+    fun `observed list emits null after it is deleted`() = runTest {
+        val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
+
+        taskListDao.observeTaskList(groceriesId).test {
+            assertThat(awaitItem()?.name).isEqualTo("Groceries")
+
+            database.openHelper.writableDatabase.execSQL("DELETE FROM task_lists WHERE id = ?", arrayOf(groceriesId))
+            database.invalidationTracker.refreshAsync()
+
+            assertThat(awaitItem()).isNull()
         }
     }
 

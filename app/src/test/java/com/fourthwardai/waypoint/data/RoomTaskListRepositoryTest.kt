@@ -8,6 +8,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
 import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
@@ -93,6 +94,29 @@ class RoomTaskListRepositoryTest {
 
         assertThat(summaries.map { it.taskList.name to it.remainingTaskCount })
             .containsExactly("Groceries" to 1, "Reading" to 0)
+    }
+
+    @Test
+    fun `observed list is mapped with its icon, and emits null for a missing id`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries", icon = TaskListIcon.Shopping)
+
+        val taskList = taskListRepository.observeTaskList(groceriesId).first()
+
+        assertThat(taskList?.name).isEqualTo("Groceries")
+        assertThat(taskList?.icon).isEqualTo(TaskListIcon.Shopping)
+        assertThat(taskListRepository.observeTaskList(groceriesId + 1).first()).isNull()
+    }
+
+    @Test
+    fun `tasks in a list are only that list's, mapped to domain tasks`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+        taskRepository.createTask(title = "Call the plumber")
+
+        val tasks = taskRepository.observeTasksInList(groceriesId).first()
+
+        assertThat(tasks.map { it.title to it.listId }).containsExactly("Milk" to groceriesId)
+        assertThat(tasks.single().createdAt).isEqualTo(clock.currentInstant)
     }
 
     @Test
