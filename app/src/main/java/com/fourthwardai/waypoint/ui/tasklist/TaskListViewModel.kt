@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -68,13 +67,13 @@ class TaskListViewModel @AssistedInject constructor(
     }
 
     fun openNewTaskDialog() {
-        showNewTaskDialog(readyNewTaskDialog())
+        setNewTaskDialogState(readyNewTaskDialog())
     }
 
     /** Ignored while a save is running, so the save can't close or show its error on a dialog opened after it. */
     fun closeNewTaskDialog() {
         if (mutableNewTaskDialog.value?.isSaving == true) return
-        showNewTaskDialog(null)
+        setNewTaskDialogState(null)
     }
 
     /**
@@ -85,23 +84,27 @@ class TaskListViewModel @AssistedInject constructor(
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) return
         if (mutableNewTaskDialog.value?.isSaving == true) return
-        mutableNewTaskDialog.update { it?.copy(isSaving = true, hasSaveFailed = false) }
+        setNewTaskDialogState(mutableNewTaskDialog.value?.copy(isSaving = true, hasSaveFailed = false))
         viewModelScope.launch {
             try {
                 taskRepository.createTask(title = trimmedTitle, listId = taskListId)
-                showNewTaskDialog(null)
+                setNewTaskDialogState(null)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 Timber.e(exception, "Couldn't save a new task")
-                mutableNewTaskDialog.update { it?.copy(isSaving = false, hasSaveFailed = true) }
+                setNewTaskDialogState(mutableNewTaskDialog.value?.copy(isSaving = false, hasSaveFailed = true))
             }
         }
     }
 
-    private fun showNewTaskDialog(dialog: NewTaskDialogUiModel?) {
+    /**
+     * Also records whether the dialog should reopen after process death. A dialog that's saving is recorded as closed:
+     * the insert may commit before the process dies, and reopening the draft could then add the task twice.
+     */
+    private fun setNewTaskDialogState(dialog: NewTaskDialogUiModel?) {
         mutableNewTaskDialog.value = dialog
-        savedStateHandle[IS_NEW_TASK_DIALOG_OPEN_KEY] = dialog != null
+        savedStateHandle[IS_NEW_TASK_DIALOG_OPEN_KEY] = dialog != null && !dialog.isSaving
     }
 
     private fun readyNewTaskDialog() = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false)

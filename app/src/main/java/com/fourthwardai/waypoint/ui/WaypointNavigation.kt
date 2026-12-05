@@ -40,7 +40,7 @@ fun WaypointNavigation() {
             entry<TaskListDestination> { destination ->
                 TaskListScreen(
                     taskListId = destination.taskListId,
-                    onCloseRequested = { backStack.closeScreen(destination) },
+                    onCloseRequested = { backStack.closeScreenIfCurrent(destination) },
                 )
             }
         },
@@ -53,7 +53,7 @@ internal fun MutableList<NavKey>.openFromHome(destination: NavKey) {
 }
 
 /** Ignored unless [destination] is on top, so a second back tap during the exit animation can't close Home. */
-internal fun MutableList<NavKey>.closeScreen(destination: NavKey) {
+internal fun MutableList<NavKey>.closeScreenIfCurrent(destination: NavKey) {
     if (size > 1 && lastOrNull() == destination) removeAt(lastIndex)
 }
 

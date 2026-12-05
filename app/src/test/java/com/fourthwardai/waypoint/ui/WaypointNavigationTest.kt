@@ -24,7 +24,7 @@ class WaypointNavigationTest {
         val backStack = mutableListOf<NavKey>(HomeDestination, groceries)
 
         backStack.closeTopScreen()
-        backStack.closeScreen(groceries)
+        backStack.closeScreenIfCurrent(groceries)
 
         assertThat(backStack).containsExactly(HomeDestination)
     }

@@ -202,6 +202,33 @@ class TaskListViewModelTest {
         assertThat(newViewModel(groceriesId).newTaskDialog.value).isNull()
     }
 
+    @Test
+    fun `a dialog whose save was running comes back closed, so the task can't be added twice`() = runTest {
+        val taskCreationGate = CompletableDeferred<Unit>()
+        taskRepository.taskCreationGate = taskCreationGate
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val viewModel = newViewModel(groceriesId)
+        viewModel.openNewTaskDialog()
+
+        viewModel.createTask("Oat milk")
+
+        assertThat(newViewModel(groceriesId).newTaskDialog.value).isNull()
+        taskCreationGate.complete(Unit)
+    }
+
+    @Test
+    fun `a failed save reopens the dialog after process death`() = runTest {
+        taskRepository.shouldFailToCreateTask = true
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val viewModel = newViewModel(groceriesId)
+        viewModel.openNewTaskDialog()
+
+        viewModel.createTask("Oat milk")
+
+        assertThat(newViewModel(groceriesId).newTaskDialog.value)
+            .isEqualTo(NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false))
+    }
+
     private fun newViewModel(taskListId: Long) =
         TaskListViewModel(taskListId, taskRepository, taskListRepository, savedStateHandle)
 

@@ -95,7 +95,7 @@ private fun TaskTitleField(
     OutlinedTextField(
         value = taskTitle,
         onValueChange = onTaskTitleChange,
-        placeholder = { Text(stringResource(R.string.new_task_dialog_title_placeholder)) },
+        placeholder = { Text(stringResource(R.string.new_task_dialog_task_title_placeholder)) },
         readOnly = isSaving,
         isError = hasSaveFailed,
         supportingText = if (hasSaveFailed) {
@@ -129,7 +129,8 @@ private fun TaskTitleField(
 
 private fun String.withLineBreaksAsSpaces(): String = replace(LineBreak, " ")
 
-private val LineBreak = Regex("\r\n|\r|\n")
+/** Any Unicode line break, including U+2028 and U+2029, which a paste can carry. */
+private val LineBreak = Regex("\\R")
 
 private const val TASK_TITLE_FIELD_MIN_LINES = 3
 

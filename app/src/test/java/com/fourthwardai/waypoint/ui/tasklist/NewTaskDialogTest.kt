@@ -66,6 +66,17 @@ class NewTaskDialogTest {
     }
 
     @Test
+    fun `unicode line and paragraph separators in a pasted title become spaces`() {
+        val submittedTaskTitles = mutableListOf<String>()
+        showDialog(onTaskTitleSubmitted = { submittedTaskTitles += it })
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("Oat milk\u2028and cold\u2029brew")
+        composeRule.onNodeWithText("Add").performClick()
+
+        assertThat(submittedTaskTitles).containsExactly("Oat milk and cold brew")
+    }
+
+    @Test
     fun `add and cancel are disabled while the task is saving`() {
         showDialog(uiModel = NewTaskDialogUiModel(isSaving = true, hasSaveFailed = false))
 
