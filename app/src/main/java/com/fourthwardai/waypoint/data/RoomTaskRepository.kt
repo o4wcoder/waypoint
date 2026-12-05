@@ -35,6 +35,16 @@ class RoomTaskRepository @Inject constructor(
         .map { tasks -> tasks.map(TaskEntity::toTask) }
         .flowOn(ioDispatcher)
 
+    override fun observeInboxTasks(): Flow<List<Task>> = taskDao.observeInboxTasks()
+        .map { tasks -> tasks.map(TaskEntity::toTask) }
+        .flowOn(ioDispatcher)
+
+    // TODO(#48): The date is read once per collection, so a screen left open past midnight keeps yesterday's tasks.
+    override fun observeTodayTasks(alsoIncludedTaskIds: Set<Long>): Flow<List<Task>> = flow {
+        emitAll(taskDao.observeRemainingTasksDueByOrMatchingIds(LocalDate.now(clock), alsoIncludedTaskIds))
+    }.map { tasks -> tasks.map(TaskEntity::toTask) }
+        .flowOn(ioDispatcher)
+
     override fun observeRemainingTaskCount(): Flow<Int> = taskDao.observeRemainingTaskCount().flowOn(ioDispatcher)
 
     override fun observeRemainingInboxTaskCount(): Flow<Int> =

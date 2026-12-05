@@ -3,11 +3,12 @@ package com.fourthwardai.waypoint.ui
 import androidx.navigation3.runtime.NavKey
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import com.fourthwardai.waypoint.ui.tasklist.TaskGroup
 import org.junit.Test
 
 class WaypointNavigationTest {
-    private val groceries = TaskListDestination(taskListId = 1)
-    private val reading = TaskListDestination(taskListId = 2)
+    private val groceries = TaskListDestination(TaskGroup.UserList(taskListId = 1))
+    private val reading = TaskListDestination(TaskGroup.UserList(taskListId = 2))
 
     @Test
     fun `a second back before the pop lands can't close Home`() {

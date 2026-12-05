@@ -1,19 +1,23 @@
 package com.fourthwardai.waypoint.ui.tasklist
 
+import com.fourthwardai.waypoint.ui.UiText
+
 sealed interface TaskListUiState {
-    /** The list hasn't been read from the database yet. */
+    /** The tasks haven't been read from the database yet. */
     data object Loading : TaskListUiState
 
-    /** The list no longer exists, so the screen should close. */
+    /** The user's list doesn't exist, for example after it's deleted, so the screen should close. */
     data object TaskListMissing : TaskListUiState
 
     data class Loaded(val uiModel: TaskListUiModel) : TaskListUiState
 }
 
 data class TaskListUiModel(
-    val listName: String,
-    /** Null when the list has no tasks, which shows the empty message instead. */
-    val tasks: List<TaskRowUiModel>?,
+    /** The list's name, or Inbox or Today. */
+    val title: UiText,
+    val tasks: List<TaskRowUiModel>,
+    /** Null when there are tasks to show. */
+    val emptyTasksMessage: UiText?,
 )
 
 data class TaskRowUiModel(val id: Long, val title: String, val isCompleted: Boolean)

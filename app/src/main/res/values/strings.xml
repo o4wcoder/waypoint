@@ -27,7 +27,10 @@
 
     <string name="task_list_back">Back to lists</string>
     <string name="task_list_add_task">Add task</string>
+    <string name="task_list_inbox">Inbox</string>
+    <string name="task_list_today">Today</string>
     <string name="task_list_no_tasks">No tasks yet</string>
+    <string name="task_list_nothing_due_today">Nothing due today</string>
 
     <string name="new_task_dialog_title">New task</string>
     <string name="new_task_dialog_task_title_placeholder">Write a task</string>

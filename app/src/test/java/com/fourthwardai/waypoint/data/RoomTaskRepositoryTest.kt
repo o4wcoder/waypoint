@@ -107,9 +107,9 @@ class RoomTaskRepositoryTest {
 
     @Test
     fun `deleting completed tasks returns how many were removed`() = runTest {
-        val doneId = repository.createTask(title = "Done")
+        val completedEarlierTaskId = repository.createTask(title = "Done")
         repository.createTask(title = "Open")
-        repository.setTaskCompleted(doneId, isCompleted = true)
+        repository.setTaskCompleted(completedEarlierTaskId, isCompleted = true)
 
         assertThat(repository.deleteCompletedTasks()).isEqualTo(1)
         assertThat(repository.observeTasks().first().map { it.title }).containsExactly("Open")
