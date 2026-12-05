@@ -1,6 +1,5 @@
 package com.fourthwardai.waypoint.ui.tasklist
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -66,21 +65,6 @@ class NewTaskDialogTest {
     }
 
     @Test
-    fun `add and cancel are disabled while the task is saving`() {
-        showDialog(uiModel = NewTaskDialogUiModel(isSaving = true, hasSaveFailed = false))
-
-        composeRule.onNodeWithText("Add").assertIsNotEnabled()
-        composeRule.onNodeWithText("Cancel").assertIsNotEnabled()
-    }
-
-    @Test
-    fun `a failed save shows an error`() {
-        showDialog(uiModel = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = true))
-
-        composeRule.onNodeWithText("Couldn't save the task. Try again.", useUnmergedTree = true).assertIsDisplayed()
-    }
-
-    @Test
     fun `cancel dismisses the dialog`() {
         var dismissCount = 0
         showDialog(onDismiss = { dismissCount++ })
@@ -90,14 +74,10 @@ class NewTaskDialogTest {
         assertThat(dismissCount).isEqualTo(1)
     }
 
-    private fun showDialog(
-        uiModel: NewTaskDialogUiModel = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false),
-        onTaskTitleSubmitted: (String) -> Unit = {},
-        onDismiss: () -> Unit = {},
-    ) {
+    private fun showDialog(onTaskTitleSubmitted: (String) -> Unit = {}, onDismiss: () -> Unit = {}) {
         composeRule.setContent {
             WaypointTheme {
-                NewTaskDialog(uiModel = uiModel, onTaskTitleSubmitted = onTaskTitleSubmitted, onDismiss = onDismiss)
+                NewTaskDialog(onTaskTitleSubmitted = onTaskTitleSubmitted, onDismiss = onDismiss)
             }
         }
     }
