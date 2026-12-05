@@ -6,8 +6,8 @@ sealed interface TaskListUiState {
     /** The tasks haven't been read from the database yet. */
     data object Loading : TaskListUiState
 
-    /** The user's list no longer exists, so the screen should close. */
-    data object TaskListDeleted : TaskListUiState
+    /** The user's list doesn't exist, for example after it's deleted, so the screen should close. */
+    data object TaskListMissing : TaskListUiState
 
     data class Loaded(val uiModel: TaskListUiModel) : TaskListUiState
 }
