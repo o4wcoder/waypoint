@@ -41,7 +41,7 @@ class RoomTaskRepository @Inject constructor(
 
     // TODO(#48): The date is read once per collection, so a screen left open past midnight keeps yesterday's tasks.
     override fun observeTodayTasks(alsoIncludedTaskIds: Set<Long>): Flow<List<Task>> = flow {
-        emitAll(taskDao.observeRemainingTasksDueBy(LocalDate.now(clock), alsoIncludedTaskIds))
+        emitAll(taskDao.observeRemainingTasksDueByOrMatchingIds(LocalDate.now(clock), alsoIncludedTaskIds))
     }.map { tasks -> tasks.map(TaskEntity::toTask) }
         .flowOn(ioDispatcher)
 

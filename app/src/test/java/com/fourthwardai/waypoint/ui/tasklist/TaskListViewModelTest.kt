@@ -68,7 +68,7 @@ class TaskListViewModelTest {
         viewModel.uiState.test {
             val uiModel = awaitLoadedUiModel()
             assertThat(uiModel.tasks).isEmpty()
-            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.Resource(R.string.task_list_no_tasks))
+            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.StringResource(R.string.task_list_no_tasks))
         }
     }
 
@@ -83,7 +83,7 @@ class TaskListViewModelTest {
         viewModel.uiState.test {
             assertThat(awaitLoadedUiModel()).isEqualTo(
                 TaskListUiModel(
-                    title = UiText.Resource(R.string.task_list_inbox),
+                    title = UiText.StringResource(R.string.task_list_inbox),
                     tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = false)),
                     emptyTasksMessage = null,
                 ),
@@ -99,20 +99,20 @@ class TaskListViewModelTest {
         val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = today)
         taskRepository.createTask(title = "Tomorrow", dueDate = today.plusDays(1))
         taskRepository.createTask(title = "Undated")
-        val doneId = taskRepository.createTask(title = "Done already", dueDate = today)
-        taskRepository.setTaskCompleted(doneId, isCompleted = true)
+        val completedEarlierTaskId = taskRepository.createTask(title = "Done already", dueDate = today)
+        taskRepository.setTaskCompleted(completedEarlierTaskId, isCompleted = true)
 
         val viewModel = newViewModel(TaskGroup.Today)
 
         viewModel.uiState.test {
             val uiModel = awaitLoadedUiModel()
-            assertThat(uiModel.title).isEqualTo(UiText.Resource(R.string.task_list_today))
+            assertThat(uiModel.title).isEqualTo(UiText.StringResource(R.string.task_list_today))
             assertThat(uiModel.tasks.map { it.id }).containsExactly(milkId, plumberId)
         }
     }
 
     @Test
-    fun `a task completed on today stays, struck through, until the screen is left`() = runTest {
+    fun `a task completed on Today stays, completed, until the next visit`() = runTest {
         val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = LocalDate.of(2026, 12, 4))
         val viewModel = newViewModel(TaskGroup.Today)
 
@@ -124,7 +124,7 @@ class TaskListViewModelTest {
             assertThat(expectMostRecentItem()).isEqualTo(
                 TaskListUiState.Loaded(
                     TaskListUiModel(
-                        title = UiText.Resource(R.string.task_list_today),
+                        title = UiText.StringResource(R.string.task_list_today),
                         tasks = listOf(TaskRowUiModel(id = plumberId, title = "Call the plumber", isCompleted = true)),
                         emptyTasksMessage = null,
                     ),
@@ -136,7 +136,61 @@ class TaskListViewModelTest {
         nextVisit.uiState.test {
             val uiModel = awaitLoadedUiModel()
             assertThat(uiModel.tasks).isEmpty()
-            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.Resource(R.string.task_list_nothing_due_today))
+            assertThat(uiModel.emptyTasksMessage).isEqualTo(UiText.StringResource(R.string.task_list_nothing_due_today))
+        }
+    }
+
+    @Test
+    fun `a completion that fails to save doesn't keep the task on Today when it's completed elsewhere`() = runTest {
+        val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = LocalDate.of(2026, 12, 4))
+        val viewModel = newViewModel(TaskGroup.Today)
+
+        viewModel.uiState.test {
+            awaitLoadedUiModel()
+            taskRepository.shouldFailToSetTaskCompleted = true
+            viewModel.setTaskCompleted(plumberId, isCompleted = true)
+
+            taskRepository.shouldFailToSetTaskCompleted = false
+            taskRepository.setTaskCompleted(plumberId, isCompleted = true)
+
+            val uiModel = (expectMostRecentItem() as TaskListUiState.Loaded).uiModel
+            assertThat(uiModel.tasks).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a task that was kept on Today stays kept when a later change to it fails`() = runTest {
+        val plumberId = taskRepository.createTask(title = "Call the plumber", dueDate = LocalDate.of(2026, 12, 4))
+        val viewModel = newViewModel(TaskGroup.Today)
+
+        viewModel.uiState.test {
+            awaitLoadedUiModel()
+            viewModel.setTaskCompleted(plumberId, isCompleted = true)
+            taskRepository.shouldFailToSetTaskCompleted = true
+
+            viewModel.setTaskCompleted(plumberId, isCompleted = true)
+
+            val uiModel = (expectMostRecentItem() as TaskListUiState.Loaded).uiModel
+            assertThat(uiModel.tasks.map { it.id to it.isCompleted }).containsExactly(plumberId to true)
+        }
+    }
+
+    @Test
+    fun `Today keeps only the most recently completed tasks past the cap`() = runTest {
+        val today = LocalDate.of(2026, 12, 4)
+        val taskIds = (0..TaskListViewModel.MAX_RETAINED_TODAY_TASKS).map {
+            taskRepository.createTask(title = "Task $it", dueDate = today)
+        }
+        val viewModel = newViewModel(TaskGroup.Today)
+
+        viewModel.uiState.test {
+            awaitLoadedUiModel()
+            taskIds.forEach { viewModel.setTaskCompleted(it, isCompleted = true) }
+
+            val shownTaskIds = (expectMostRecentItem() as TaskListUiState.Loaded).uiModel.tasks.map { it.id }
+            assertThat(shownTaskIds.size).isEqualTo(TaskListViewModel.MAX_RETAINED_TODAY_TASKS)
+            assertThat(shownTaskIds.contains(taskIds.first())).isFalse()
+            assertThat(shownTaskIds.contains(taskIds.last())).isTrue()
         }
     }
 

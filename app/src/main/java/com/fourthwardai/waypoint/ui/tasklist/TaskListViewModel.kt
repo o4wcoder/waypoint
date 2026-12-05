@@ -39,10 +39,11 @@ class TaskListViewModel @AssistedInject constructor(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     /**
-     * Tasks completed while this screen is open. Today keeps showing them, struck through, so a mis-tap can be undone;
-     * they drop off once the user leaves and this ViewModel is cleared.
+     * Tasks completed while this screen is open, oldest first. Today keeps showing them, struck through, so a mis-tap
+     * can be undone, even after it's undone; they drop off once the user leaves and this ViewModel is cleared. Capped
+     * at [MAX_RETAINED_TODAY_TASKS], since each id is one SQL parameter.
      */
-    private val taskIdsCompletedOnScreen = MutableStateFlow<Set<Long>>(emptySet())
+    private val retainedTodayTaskIds = MutableStateFlow<Set<Long>>(emptySet())
 
     val uiState: StateFlow<TaskListUiState> = observeUiState(taskListRepository)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TaskListUiState.Loading)
@@ -58,16 +59,23 @@ class TaskListViewModel @AssistedInject constructor(
     /** Null while the New task dialog is closed. */
     val newTaskDialog: StateFlow<NewTaskDialogUiModel?> = mutableNewTaskDialog.asStateFlow()
 
+    /**
+     * On Today, a task completed here stays on screen. If the change isn't stored, a task newly kept this way is let go
+     * again, so a later completion from elsewhere doesn't keep it on screen.
+     */
     fun setTaskCompleted(taskId: Long, isCompleted: Boolean) {
-        if (isCompleted) taskIdsCompletedOnScreen.update { it + taskId }
+        val isNewlyRetained = isCompleted && taskId !in retainedTodayTaskIds.value
+        if (isNewlyRetained) retainedTodayTaskIds.update { it.withRetainedTask(taskId) }
         viewModelScope.launch {
-            try {
+            val isStored = try {
                 taskRepository.setTaskCompleted(taskId, isCompleted)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 Timber.e(exception, "Couldn't change whether a task is completed")
+                false
             }
+            if (!isStored && isNewlyRetained) retainedTodayTaskIds.update { it - taskId }
         }
     }
 
@@ -117,15 +125,15 @@ class TaskListViewModel @AssistedInject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeUiState(taskListRepository: TaskListRepository): Flow<TaskListUiState> = when (taskGroup) {
         TaskGroup.Inbox -> taskRepository.observeInboxTasks().map { tasks ->
-            loadedUiState(UiText.Resource(R.string.task_list_inbox), tasks, R.string.task_list_no_tasks)
+            loadedUiState(UiText.StringResource(R.string.task_list_inbox), tasks, R.string.task_list_no_tasks)
         }
 
         TaskGroup.Today ->
-            taskIdsCompletedOnScreen
+            retainedTodayTaskIds
                 .flatMapLatest { taskIds -> taskRepository.observeTodayTasks(alsoIncludedTaskIds = taskIds) }
                 .map { tasks ->
                     loadedUiState(
-                        title = UiText.Resource(R.string.task_list_today),
+                        title = UiText.StringResource(R.string.task_list_today),
                         tasks = tasks,
                         emptyTasksMessageResId = R.string.task_list_nothing_due_today,
                     )
@@ -148,9 +156,13 @@ class TaskListViewModel @AssistedInject constructor(
             TaskListUiModel(
                 title = title,
                 tasks = tasks.map { TaskRowUiModel(id = it.id, title = it.title, isCompleted = it.isCompleted) },
-                emptyTasksMessage = if (tasks.isEmpty()) UiText.Resource(emptyTasksMessageResId) else null,
+                emptyTasksMessage = if (tasks.isEmpty()) UiText.StringResource(emptyTasksMessageResId) else null,
             ),
         )
+
+    /** Adds [taskId] as the newest, dropping the oldest past [MAX_RETAINED_TODAY_TASKS]. */
+    private fun Set<Long>.withRetainedTask(taskId: Long): Set<Long> =
+        (this - taskId + taskId).toList().takeLast(MAX_RETAINED_TODAY_TASKS).toSet()
 
     private fun showNewTaskDialog(dialog: NewTaskDialogUiModel?) {
         mutableNewTaskDialog.value = dialog
@@ -164,8 +176,11 @@ class TaskListViewModel @AssistedInject constructor(
         fun create(taskGroup: TaskGroup): TaskListViewModel
     }
 
-    private companion object {
+    internal companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /** Far below SQLite's 32,766 bound parameters on API 33+, and more than anyone completes in one visit. */
+        const val MAX_RETAINED_TODAY_TASKS = 500
         const val IS_NEW_TASK_DIALOG_OPEN_KEY = "isNewTaskDialogOpen"
     }
 }

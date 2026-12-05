@@ -109,7 +109,7 @@ class TaskListDaoTest {
         taskDao.insertTask(newTask(title = "Tomorrow", dueDate = today.plusDays(1)))
         taskDao.insertTask(newTask(title = "No due date"))
 
-        taskDao.observeRemainingTasksDueBy(today, alsoIncludedTaskIds = setOf(completedTodayId)).test {
+        taskDao.observeRemainingTasksDueByOrMatchingIds(today, alsoIncludedTaskIds = setOf(completedTodayId)).test {
             assertThat(awaitItem().map { it.title }).containsExactly("Overdue, in a list", "Today", "Completed here")
         }
     }

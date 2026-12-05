@@ -56,14 +56,16 @@ class TaskListContentTest {
 
     @Test
     fun `a list without tasks shows the empty message`() {
-        showContent(uiModel.copy(tasks = emptyList(), emptyTasksMessage = UiText.Resource(R.string.task_list_no_tasks)))
+        showContent(
+            uiModel.copy(tasks = emptyList(), emptyTasksMessage = UiText.StringResource(R.string.task_list_no_tasks)),
+        )
 
         composeRule.onNodeWithText("No tasks yet").assertIsDisplayed()
     }
 
     @Test
-    fun `inbox and today titles come from string resources`() {
-        showContent(uiModel.copy(title = UiText.Resource(R.string.task_list_today)))
+    fun `the Today title is read from its string resource`() {
+        showContent(uiModel.copy(title = UiText.StringResource(R.string.task_list_today)))
 
         composeRule.onNodeWithText("Today").assertIsDisplayed()
     }

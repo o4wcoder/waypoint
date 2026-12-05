@@ -8,11 +8,11 @@ import androidx.compose.ui.res.stringResource
 sealed interface UiText {
     data class UserText(val text: String) : UiText
 
-    data class Resource(@StringRes val resId: Int) : UiText
+    data class StringResource(@StringRes val resId: Int) : UiText
 }
 
 @Composable
 fun UiText.asString(): String = when (this) {
     is UiText.UserText -> text
-    is UiText.Resource -> stringResource(resId)
+    is UiText.StringResource -> stringResource(resId)
 }
