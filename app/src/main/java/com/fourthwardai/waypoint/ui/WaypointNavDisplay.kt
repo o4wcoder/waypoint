@@ -9,14 +9,14 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.fourthwardai.waypoint.ui.home.HomeScreen
-import com.fourthwardai.waypoint.ui.listdetails.ListDetailsScreen
+import com.fourthwardai.waypoint.ui.tasklist.TaskListScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object HomeDestination : NavKey
 
 @Serializable
-data class ListDetailsDestination(val taskListId: Long) : NavKey
+data class TaskListDestination(val taskListId: Long) : NavKey
 
 /** Holds the app's back stack, starting at Home. Each screen's ViewModel lives as long as its back stack entry. */
 @Composable
@@ -35,11 +35,11 @@ fun WaypointNavDisplay() {
                 HomeScreen(
                     onInboxClick = {},
                     onTodayClick = {},
-                    onTaskListClick = { taskListId -> backStack.openFromHome(ListDetailsDestination(taskListId)) },
+                    onTaskListClick = { taskListId -> backStack.openFromHome(TaskListDestination(taskListId)) },
                 )
             }
-            entry<ListDetailsDestination> { destination ->
-                ListDetailsScreen(
+            entry<TaskListDestination> { destination ->
+                TaskListScreen(
                     taskListId = destination.taskListId,
                     onBackClick = { backStack.closeScreen(destination) },
                 )

@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,10 +45,10 @@ import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
 @Composable
-fun ListDetailsScreen(
+fun TaskListScreen(
     taskListId: Long,
     onBackClick: () -> Unit,
-    viewModel: ListDetailsViewModel = hiltViewModel<ListDetailsViewModel, ListDetailsViewModel.Factory>(
+    viewModel: TaskListViewModel = hiltViewModel<TaskListViewModel, TaskListViewModel.Factory>(
         creationCallback = { factory -> factory.create(taskListId) },
     ),
 ) {
@@ -57,11 +57,11 @@ fun ListDetailsScreen(
     val currentOnBackClick by rememberUpdatedState(onBackClick)
 
     LaunchedEffect(uiState) {
-        if (uiState == ListDetailsUiState.TaskListDeleted) currentOnBackClick()
+        if (uiState == TaskListUiState.TaskListDeleted) currentOnBackClick()
     }
 
-    ListDetailsContent(
-        uiModel = (uiState as? ListDetailsUiState.Loaded)?.uiModel,
+    TaskListContent(
+        uiModel = (uiState as? TaskListUiState.Loaded)?.uiModel,
         onBackClick = onBackClick,
         onTaskCompletedChange = viewModel::setTaskCompleted,
         onAddTaskClick = viewModel::openNewTaskDialog,
@@ -77,8 +77,8 @@ fun ListDetailsScreen(
 
 /** Shows only the back button while [uiModel] is null, before the list has loaded. */
 @Composable
-fun ListDetailsContent(
-    uiModel: ListDetailsUiModel?,
+fun TaskListContent(
+    uiModel: TaskListUiModel?,
     onBackClick: () -> Unit,
     onTaskCompletedChange: (taskId: Long, isCompleted: Boolean) -> Unit,
     onAddTaskClick: () -> Unit,
@@ -88,7 +88,7 @@ fun ListDetailsContent(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            ListDetailsHeader(
+            TaskListHeader(
                 listName = uiModel?.listName,
                 onBackClick = onBackClick,
                 modifier = Modifier
@@ -110,7 +110,7 @@ fun ListDetailsContent(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.list_details_add_task))
+                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.task_list_add_task))
                 }
             }
         },
@@ -122,7 +122,7 @@ fun ListDetailsContent(
 }
 
 @Composable
-private fun ListDetailsHeader(listName: String?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TaskListHeader(listName: String?, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +131,7 @@ private fun ListDetailsHeader(listName: String?, onBackClick: () -> Unit, modifi
         IconButton(onClick = onBackClick, modifier = Modifier.offset(x = -WaypointSpacing.gutterSm)) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.list_details_back),
+                contentDescription = stringResource(R.string.task_list_back),
             )
         }
         listName?.let {
@@ -156,7 +156,7 @@ private fun TaskRows(
         .padding(top = scaffoldPadding.calculateTopPadding())
     if (tasks == null) {
         Text(
-            text = stringResource(R.string.list_details_no_tasks),
+            text = stringResource(R.string.task_list_no_tasks),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = contentModifier.padding(horizontal = WaypointSpacing.pageMargin),
@@ -226,10 +226,10 @@ private val AddTaskButtonClearance = 88.dp
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun ListDetailsContentPreview() {
+private fun TaskListContentPreview() {
     WaypointTheme {
-        ListDetailsContent(
-            uiModel = ListDetailsUiModel(
+        TaskListContent(
+            uiModel = TaskListUiModel(
                 listName = "Groceries",
                 tasks = listOf(
                     TaskRowUiModel(id = 1, title = "Oat milk and cold brew", isCompleted = false),

@@ -1,16 +1,16 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
-sealed interface ListDetailsUiState {
+sealed interface TaskListUiState {
     /** The list hasn't been read from the database yet. */
-    data object Loading : ListDetailsUiState
+    data object Loading : TaskListUiState
 
     /** The list no longer exists, so the screen should close. */
-    data object TaskListDeleted : ListDetailsUiState
+    data object TaskListDeleted : TaskListUiState
 
-    data class Loaded(val uiModel: ListDetailsUiModel) : ListDetailsUiState
+    data class Loaded(val uiModel: TaskListUiModel) : TaskListUiState
 }
 
-data class ListDetailsUiModel(
+data class TaskListUiModel(
     val listName: String,
     /** Null when the list has no tasks, which shows the empty message instead. */
     val tasks: List<TaskRowUiModel>?,

@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled

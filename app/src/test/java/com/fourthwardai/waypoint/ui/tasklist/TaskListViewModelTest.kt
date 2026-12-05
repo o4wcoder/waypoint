@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
@@ -20,7 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-class ListDetailsViewModelTest {
+class TaskListViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -42,7 +42,7 @@ class ListDetailsViewModelTest {
 
         viewModel.uiState.test {
             assertThat(awaitLoadedUiModel()).isEqualTo(
-                ListDetailsUiModel(
+                TaskListUiModel(
                     listName = "Groceries",
                     tasks = listOf(
                         TaskRowUiModel(id = milkId, title = "Milk", isCompleted = false),
@@ -74,7 +74,7 @@ class ListDetailsViewModelTest {
 
             taskListRepository.deleteTaskList(groceriesId)
 
-            assertThat(expectMostRecentItem()).isEqualTo(ListDetailsUiState.TaskListDeleted)
+            assertThat(expectMostRecentItem()).isEqualTo(TaskListUiState.TaskListDeleted)
         }
     }
 
@@ -176,12 +176,12 @@ class ListDetailsViewModelTest {
         assertThat(taskRepository.currentTasks.map { it.title }).containsExactly("Oat milk")
     }
 
-    private fun newViewModel(taskListId: Long) = ListDetailsViewModel(taskListId, taskRepository, taskListRepository)
+    private fun newViewModel(taskListId: Long) = TaskListViewModel(taskListId, taskRepository, taskListRepository)
 
-    private suspend fun ReceiveTurbine<ListDetailsUiState>.awaitLoadedUiModel(): ListDetailsUiModel {
+    private suspend fun ReceiveTurbine<TaskListUiState>.awaitLoadedUiModel(): TaskListUiModel {
         var uiState = awaitItem()
-        while (uiState == ListDetailsUiState.Loading) uiState = awaitItem()
-        assertThat(uiState).isInstanceOf<ListDetailsUiState.Loaded>()
-        return (uiState as ListDetailsUiState.Loaded).uiModel
+        while (uiState == TaskListUiState.Loading) uiState = awaitItem()
+        assertThat(uiState).isInstanceOf<TaskListUiState.Loaded>()
+        return (uiState as TaskListUiState.Loaded).uiModel
     }
 }

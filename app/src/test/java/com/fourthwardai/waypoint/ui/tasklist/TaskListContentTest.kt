@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -17,11 +17,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class ListDetailsContentTest {
+class TaskListContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val uiModel = ListDetailsUiModel(
+    private val uiModel = TaskListUiModel(
         listName = "Groceries",
         tasks = listOf(
             TaskRowUiModel(id = 1, title = "Oat milk", isCompleted = false),
@@ -81,14 +81,14 @@ class ListDetailsContentTest {
     }
 
     private fun showContent(
-        uiModel: ListDetailsUiModel?,
+        uiModel: TaskListUiModel?,
         onBackClick: () -> Unit = {},
         onTaskCompletedChange: (Long, Boolean) -> Unit = { _, _ -> },
         onAddTaskClick: () -> Unit = {},
     ) {
         composeRule.setContent {
             WaypointTheme {
-                ListDetailsContent(
+                TaskListContent(
                     uiModel = uiModel,
                     onBackClick = onBackClick,
                     onTaskCompletedChange = onTaskCompletedChange,

@@ -1,4 +1,4 @@
-package com.fourthwardai.waypoint.ui.listdetails
+package com.fourthwardai.waypoint.ui.tasklist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,27 +20,27 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-@HiltViewModel(assistedFactory = ListDetailsViewModel.Factory::class)
-class ListDetailsViewModel @AssistedInject constructor(
+@HiltViewModel(assistedFactory = TaskListViewModel.Factory::class)
+class TaskListViewModel @AssistedInject constructor(
     @Assisted private val taskListId: Long,
     private val taskRepository: TaskRepository,
     taskListRepository: TaskListRepository,
 ) : ViewModel() {
-    val uiState: StateFlow<ListDetailsUiState> = combine(
+    val uiState: StateFlow<TaskListUiState> = combine(
         taskListRepository.observeTaskList(taskListId),
         taskRepository.observeTasksInList(taskListId),
     ) { taskList, tasks ->
         if (taskList == null) {
-            ListDetailsUiState.TaskListDeleted
+            TaskListUiState.TaskListDeleted
         } else {
-            ListDetailsUiState.Loaded(
-                ListDetailsUiModel(
+            TaskListUiState.Loaded(
+                TaskListUiModel(
                     listName = taskList.name,
                     tasks = tasks.map { it.toRowUiModel() }.ifEmpty { null },
                 ),
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ListDetailsUiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TaskListUiState.Loading)
 
     private val mutableNewTaskDialog = MutableStateFlow<NewTaskDialogUiModel?>(null)
 
@@ -95,7 +95,7 @@ class ListDetailsViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(taskListId: Long): ListDetailsViewModel
+        fun create(taskListId: Long): TaskListViewModel
     }
 
     private companion object {
