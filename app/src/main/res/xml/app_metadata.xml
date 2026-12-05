@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="This app manages personal task lists: creating named task lists."
+    appfn:displayDescription="@string/user_visible_description" />
