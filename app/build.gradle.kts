@@ -115,6 +115,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.androidx.appfunctions)
     ksp(libs.androidx.appfunctions.compiler)
+    constraints {
+        // App Functions pulls in Guava 32.0.1-android, affected by GHSA-xxph-c9ww-hj94.
+        implementation(libs.guava) { because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2") }
+    }
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
