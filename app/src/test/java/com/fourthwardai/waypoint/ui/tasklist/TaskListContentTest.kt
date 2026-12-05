@@ -53,8 +53,8 @@ class TaskListContentTest {
         composeRule.onNodeWithText("Sparkling water").performClick()
 
         assertThat(sentEvents).containsExactly(
-            TaskListEvent.TaskCompletedClick(taskId = 1, isCompleted = true),
-            TaskListEvent.TaskCompletedClick(taskId = 2, isCompleted = false),
+            TaskListEvent.TaskCompletedChanged(taskId = 1, isCompleted = true),
+            TaskListEvent.TaskCompletedChanged(taskId = 2, isCompleted = false),
         )
     }
 
@@ -83,7 +83,7 @@ class TaskListContentTest {
         composeRule.onNodeWithContentDescription("Add task").performClick()
 
         assertThat(backClickCount).isEqualTo(1)
-        assertThat(sentEvents).containsExactly(TaskListEvent.AddTaskClick)
+        assertThat(sentEvents).containsExactly(TaskListEvent.AddTaskClicked)
     }
 
     @Test

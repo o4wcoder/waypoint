@@ -123,7 +123,7 @@ class TaskListViewModelTest {
         viewModel.uiState.test {
             val uiModel = awaitLoadedUiModel()
 
-            uiModel.eventSink(TaskListEvent.TaskCompletedClick(plumberId, isCompleted = true))
+            uiModel.eventSink(TaskListEvent.TaskCompletedChanged(plumberId, isCompleted = true))
 
             assertThat(expectMostRecentItem()).isEqualTo(
                 TaskListUiState.Loaded(
@@ -154,7 +154,7 @@ class TaskListViewModelTest {
         viewModel.uiState.test {
             awaitLoadedUiModel()
             taskRepository.shouldFailToSetTaskCompleted = true
-            viewModel.sendEvent(TaskListEvent.TaskCompletedClick(plumberId, isCompleted = true))
+            viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(plumberId, isCompleted = true))
 
             taskRepository.shouldFailToSetTaskCompleted = false
             taskRepository.setTaskCompleted(plumberId, isCompleted = true)
@@ -171,10 +171,10 @@ class TaskListViewModelTest {
 
         viewModel.uiState.test {
             awaitLoadedUiModel()
-            viewModel.sendEvent(TaskListEvent.TaskCompletedClick(plumberId, isCompleted = true))
+            viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(plumberId, isCompleted = true))
             taskRepository.shouldFailToSetTaskCompleted = true
 
-            viewModel.sendEvent(TaskListEvent.TaskCompletedClick(plumberId, isCompleted = true))
+            viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(plumberId, isCompleted = true))
 
             val uiModel = (expectMostRecentItem() as TaskListUiState.Loaded).uiModel
             assertThat(uiModel.tasks.map { it.id to it.isCompleted }).containsExactly(plumberId to true)
@@ -191,7 +191,7 @@ class TaskListViewModelTest {
 
         viewModel.uiState.test {
             awaitLoadedUiModel()
-            taskIds.forEach { viewModel.sendEvent(TaskListEvent.TaskCompletedClick(it, isCompleted = true)) }
+            taskIds.forEach { viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(it, isCompleted = true)) }
 
             val shownTaskIds = (expectMostRecentItem() as TaskListUiState.Loaded).uiModel.tasks.map { it.id }
             assertThat(shownTaskIds.size).isEqualTo(TaskListViewModel.MAX_RETAINED_TODAY_TASKS)
@@ -204,7 +204,7 @@ class TaskListViewModelTest {
     fun `a task added from inbox has no list and no due date`() = runTest {
         val viewModel = newViewModel(TaskGroup.Inbox)
 
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("Call the plumber"))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("Call the plumber"))
 
         val task = taskRepository.currentTasks.single()
         assertThat(task.listId).isNull()
@@ -215,7 +215,7 @@ class TaskListViewModelTest {
     fun `a task added from today has no list and is due today`() = runTest {
         val viewModel = newViewModel(TaskGroup.Today)
 
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("Call the plumber"))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("Call the plumber"))
 
         val task = taskRepository.currentTasks.single()
         assertThat(task.listId).isNull()
@@ -242,10 +242,10 @@ class TaskListViewModelTest {
         val milkId = taskRepository.createTask(title = "Milk", listId = groceriesId)
         val viewModel = newViewModel(groceriesId)
 
-        viewModel.sendEvent(TaskListEvent.TaskCompletedClick(milkId, isCompleted = true))
+        viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(milkId, isCompleted = true))
         assertThat(taskRepository.currentTasks.single().isCompleted).isTrue()
 
-        viewModel.sendEvent(TaskListEvent.TaskCompletedClick(milkId, isCompleted = false))
+        viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(milkId, isCompleted = false))
         assertThat(taskRepository.currentTasks.single().isCompleted).isFalse()
     }
 
@@ -256,7 +256,7 @@ class TaskListViewModelTest {
         taskRepository.shouldFailToSetTaskCompleted = true
         val viewModel = newViewModel(groceriesId)
 
-        viewModel.sendEvent(TaskListEvent.TaskCompletedClick(milkId, isCompleted = true))
+        viewModel.sendEvent(TaskListEvent.TaskCompletedChanged(milkId, isCompleted = true))
 
         assertThat(taskRepository.currentTasks.single().isCompleted).isFalse()
     }
@@ -265,10 +265,10 @@ class TaskListViewModelTest {
     fun `tapping add task shows the new task dialog and dismissing hides it`() = runTest {
         val viewModel = newViewModel(taskListRepository.createTaskList(name = "Groceries"))
 
-        viewModel.sendEvent(TaskListEvent.AddTaskClick)
+        viewModel.sendEvent(TaskListEvent.AddTaskClicked)
         assertThat(viewModel.loadedUiModel().alert).isEqualTo(TaskListAlertType.NewTaskAlert)
 
-        viewModel.sendEvent(TaskListEvent.DismissDialog)
+        viewModel.sendEvent(TaskListEvent.NewTaskDialogDismissed)
         assertThat(viewModel.loadedUiModel().alert).isNull()
     }
 
@@ -277,7 +277,7 @@ class TaskListViewModelTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         val viewModel = newViewModel(groceriesId)
 
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("  Oat milk "))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("  Oat milk "))
 
         assertThat(taskRepository.currentTasks.map { it.title to it.listId }).containsExactly("Oat milk" to groceriesId)
     }
@@ -286,7 +286,7 @@ class TaskListViewModelTest {
     fun `a blank task title creates nothing`() = runTest {
         val viewModel = newViewModel(taskListRepository.createTaskList(name = "Groceries"))
 
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("   "))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("   "))
 
         assertThat(taskRepository.currentTasks).isEmpty()
     }
@@ -296,11 +296,11 @@ class TaskListViewModelTest {
         val viewModel = newViewModel(taskListRepository.createTaskList(name = "Groceries"))
         taskRepository.shouldFailToCreateTask = true
 
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("Oat milk"))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("Oat milk"))
         assertThat(taskRepository.currentTasks).isEmpty()
 
         taskRepository.shouldFailToCreateTask = false
-        viewModel.sendEvent(TaskListEvent.CreateTaskClick("Oat milk"))
+        viewModel.sendEvent(TaskListEvent.NewTaskTitleSubmitted("Oat milk"))
         assertThat(taskRepository.currentTasks.map { it.title }).containsExactly("Oat milk")
     }
 

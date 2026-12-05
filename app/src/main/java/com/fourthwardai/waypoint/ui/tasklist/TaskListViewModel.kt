@@ -150,13 +150,13 @@ class TaskListViewModel @AssistedInject constructor(
 
     private fun onEvent(event: TaskListEvent) {
         when (event) {
-            TaskListEvent.AddTaskClick -> showAlert(TaskListAlertType.NewTaskAlert)
+            TaskListEvent.AddTaskClicked -> showAlert(TaskListAlertType.NewTaskAlert)
 
-            TaskListEvent.DismissDialog -> dismissAlert()
+            TaskListEvent.NewTaskDialogDismissed -> dismissAlert()
 
-            is TaskListEvent.CreateTaskClick -> createTask(event.title)
+            is TaskListEvent.NewTaskTitleSubmitted -> createTask(event.title)
 
-            is TaskListEvent.TaskCompletedClick -> setTaskCompleted(
+            is TaskListEvent.TaskCompletedChanged -> setTaskCompleted(
                 taskId = event.taskId,
                 isCompleted = event.isCompleted,
             )

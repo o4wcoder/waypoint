@@ -2,11 +2,11 @@ package com.fourthwardai.waypoint.ui.tasklist
 
 sealed interface TaskListEvent {
 
-    data object AddTaskClick : TaskListEvent
+    data object AddTaskClicked : TaskListEvent
 
-    data class TaskCompletedClick(val taskId: Long, val isCompleted: Boolean) : TaskListEvent
+    data class TaskCompletedChanged(val taskId: Long, val isCompleted: Boolean) : TaskListEvent
 
-    data class CreateTaskClick(val title: String) : TaskListEvent
+    data class NewTaskTitleSubmitted(val title: String) : TaskListEvent
 
-    data object DismissDialog : TaskListEvent
+    data object NewTaskDialogDismissed : TaskListEvent
 }

@@ -73,10 +73,10 @@ fun TaskListScreen(
                     TaskListAlertType.NewTaskAlert -> {
                         NewTaskDialog(
                             onTaskTitleSubmitted = {
-                                uiModel.uiModel.eventSink(TaskListEvent.DismissDialog)
-                                uiModel.uiModel.eventSink(TaskListEvent.CreateTaskClick(it))
+                                uiModel.uiModel.eventSink(TaskListEvent.NewTaskDialogDismissed)
+                                uiModel.uiModel.eventSink(TaskListEvent.NewTaskTitleSubmitted(it))
                             },
-                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.DismissDialog) },
+                            onDismiss = { uiModel.uiModel.eventSink(TaskListEvent.NewTaskDialogDismissed) },
                         )
                     }
                 }
@@ -113,7 +113,7 @@ fun TaskListContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit, modifier
         floatingActionButton = {
             uiModel?.let {
                 FloatingActionButton(
-                    onClick = { uiModel.eventSink(TaskListEvent.AddTaskClick) },
+                    onClick = { uiModel.eventSink(TaskListEvent.AddTaskClicked) },
                     shape = MaterialTheme.shapes.large,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -129,7 +129,7 @@ fun TaskListContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit, modifier
                 emptyTasksMessage = it.emptyTasksMessage?.asString(),
                 scaffoldPadding = scaffoldPadding,
                 onTaskCompletedChange = { taskId, isCompleted ->
-                    uiModel.eventSink(TaskListEvent.TaskCompletedClick(taskId, isCompleted))
+                    uiModel.eventSink(TaskListEvent.TaskCompletedChanged(taskId, isCompleted))
                 },
             )
         }
