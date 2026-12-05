@@ -67,10 +67,8 @@ class TaskListViewModel @AssistedInject constructor(
     }
 
     /**
-     * Saves the task and closes the dialog once it's stored. A task added to a user's list goes in that list; one
-     * added from Inbox has no list, and one added from Today has no list and is due today, so it shows up there.
-     * If saving fails, the dialog stays open so the user can try again. Ignored while a save is running, and for
-     * blank titles.
+     * Saves the task. A task added to a user's list goes in that list; one added from Inbox has no list, and one
+     * added from Today has no list and is due today, so it shows up there. Ignored for blank titles.
      */
     private fun createTask(title: String) {
         val trimmedTitle = title.trim()

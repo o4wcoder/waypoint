@@ -23,6 +23,8 @@ class TaskListContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val sentEvents = mutableListOf<TaskListEvent>()
+
     private val uiModel = TaskListUiModel(
         title = UiText.UserText("Groceries"),
         tasks = listOf(
@@ -30,6 +32,8 @@ class TaskListContentTest {
             TaskRowUiModel(id = 2, title = "Sparkling water", isCompleted = true),
         ),
         emptyTasksMessage = null,
+        alert = null,
+        eventSink = { sentEvents += it },
     )
 
     @Test
@@ -43,15 +47,15 @@ class TaskListContentTest {
 
     @Test
     fun `tapping a task reports the opposite of its completion`() {
-        val completionChanges = mutableListOf<Pair<Long, Boolean>>()
-        showContent(uiModel, onTaskCompletedChange = { taskId, isCompleted ->
-            completionChanges += taskId to isCompleted
-        })
+        showContent(uiModel)
 
         composeRule.onNodeWithText("Oat milk").performClick()
         composeRule.onNodeWithText("Sparkling water").performClick()
 
-        assertThat(completionChanges).containsExactly(1L to true, 2L to false)
+        assertThat(sentEvents).containsExactly(
+            TaskListEvent.TaskCompletedClick(taskId = 1, isCompleted = true),
+            TaskListEvent.TaskCompletedClick(taskId = 2, isCompleted = false),
+        )
     }
 
     @Test
@@ -73,14 +77,13 @@ class TaskListContentTest {
     @Test
     fun `back and add task buttons report taps`() {
         var backClickCount = 0
-        var addTaskClickCount = 0
-        showContent(uiModel, onBackClick = { backClickCount++ }, onAddTaskClick = { addTaskClickCount++ })
+        showContent(uiModel, onBackClick = { backClickCount++ })
 
         composeRule.onNodeWithContentDescription("Back to lists").performClick()
         composeRule.onNodeWithContentDescription("Add task").performClick()
 
         assertThat(backClickCount).isEqualTo(1)
-        assertThat(addTaskClickCount).isEqualTo(1)
+        assertThat(sentEvents).containsExactly(TaskListEvent.AddTaskClick)
     }
 
     @Test
@@ -92,20 +95,10 @@ class TaskListContentTest {
         composeRule.onNodeWithText("No tasks yet").assertDoesNotExist()
     }
 
-    private fun showContent(
-        uiModel: TaskListUiModel?,
-        onBackClick: () -> Unit = {},
-        onTaskCompletedChange: (Long, Boolean) -> Unit = { _, _ -> },
-        onAddTaskClick: () -> Unit = {},
-    ) {
+    private fun showContent(uiModel: TaskListUiModel?, onBackClick: () -> Unit = {}) {
         composeRule.setContent {
             WaypointTheme {
-                TaskListContent(
-                    uiModel = uiModel,
-                    onBackClick = onBackClick,
-                    onTaskCompletedChange = onTaskCompletedChange,
-                    onAddTaskClick = onAddTaskClick,
-                )
+                TaskListContent(uiModel = uiModel, onBackClick = onBackClick)
             }
         }
     }

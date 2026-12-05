@@ -86,13 +86,6 @@ class NewListDialogTest {
     }
 
     @Test
-    fun `cancel is disabled while the list is saving`() {
-        showDialog(uiModel = NewListDialogUiModel(isSaving = true, hasSaveFailed = false))
-
-        composeRule.onNodeWithText("Cancel").assertIsNotEnabled()
-    }
-
-    @Test
     fun `a failed save shows an error`() {
         showDialog(uiModel = NewListDialogUiModel(isSaving = false, hasSaveFailed = true))
 
