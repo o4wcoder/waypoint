@@ -3,6 +3,7 @@ package com.fourthwardai.waypoint.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -117,6 +118,33 @@ class RoomTaskListRepositoryTest {
 
         assertThat(tasks.map { it.title to it.listId }).containsExactly("Milk" to groceriesId)
         assertThat(tasks.single().createdAt).isEqualTo(clock.currentInstant)
+    }
+
+    @Test
+    fun `a list's tasks are ordered by completion then due date, and reorder when one is completed`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val readingId = taskListRepository.createTaskList(name = "Reading")
+        val milkId = taskRepository.createTask(
+            title = "Milk",
+            listId = groceriesId,
+            dueDate = LocalDate.of(2026, 12, 1),
+        )
+        taskRepository.createTask(title = "Eggs", listId = groceriesId)
+        taskRepository.createTask(title = "Bread", listId = groceriesId, dueDate = LocalDate.of(2026, 12, 3))
+        taskRepository.createTask(title = "Chapter 4", listId = readingId)
+        taskRepository.createTask(title = "Call the plumber")
+
+        taskRepository.observeTasksInList(groceriesId).test {
+            assertThat(awaitItem().map { it.title }).containsExactly("Milk", "Bread", "Eggs")
+
+            taskRepository.setTaskCompleted(milkId, isCompleted = true)
+
+            assertThat(awaitItem().map { it.title to it.isCompleted }).containsExactly(
+                "Bread" to false,
+                "Eggs" to false,
+                "Milk" to true,
+            )
+        }
     }
 
     @Test

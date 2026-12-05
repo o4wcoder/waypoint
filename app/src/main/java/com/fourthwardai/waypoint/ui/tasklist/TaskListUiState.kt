@@ -5,7 +5,7 @@ sealed interface TaskListUiState {
     data object Loading : TaskListUiState
 
     /** The list no longer exists, so the screen should close. */
-    data object TaskListDeleted : TaskListUiState
+    data object TaskListMissing : TaskListUiState
 
     data class Loaded(val uiModel: TaskListUiModel) : TaskListUiState
 }

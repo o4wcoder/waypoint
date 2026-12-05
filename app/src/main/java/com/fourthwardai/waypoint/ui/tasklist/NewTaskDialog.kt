@@ -76,7 +76,10 @@ private fun NewTaskDialogContent(
     }
 }
 
-/** Wraps long titles over several lines, as the design's text box does, but keeps the title itself on one line. */
+/**
+ * Wraps long titles over several lines, as the design's text box does, but keeps the title itself on one line.
+ * Past [TASK_TITLE_FIELD_MAX_LINES] it scrolls.
+ */
 @Composable
 private fun TaskTitleField(
     taskTitle: String,
@@ -101,6 +104,7 @@ private fun TaskTitleField(
             null
         },
         minLines = TASK_TITLE_FIELD_MIN_LINES,
+        maxLines = TASK_TITLE_FIELD_MAX_LINES,
         textStyle = MaterialTheme.typography.bodyLarge,
         shape = MaterialTheme.shapes.medium,
         colors = OutlinedTextFieldDefaults.colors(
@@ -128,6 +132,9 @@ private fun String.withLineBreaksAsSpaces(): String = replace(LineBreak, " ")
 private val LineBreak = Regex("\r\n|\r|\n")
 
 private const val TASK_TITLE_FIELD_MIN_LINES = 3
+
+/** Longer titles scroll inside the field, so Cancel, Add and the save error stay on screen in short windows. */
+private const val TASK_TITLE_FIELD_MAX_LINES = 5
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

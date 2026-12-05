@@ -1,5 +1,6 @@
 package com.fourthwardai.waypoint.ui.tasklist
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import assertk.assertThat
@@ -27,6 +28,7 @@ class TaskListViewModelTest {
     private val clock = MutableClock(Instant.parse("2026-12-04T09:00:00Z"))
     private val taskRepository = FakeTaskRepository(clock)
     private val taskListRepository = FakeTaskListRepository(taskRepository, clock)
+    private val savedStateHandle = SavedStateHandle()
 
     @Test
     fun `shows the list's name and only its tasks, with completed tasks last`() = runTest {
@@ -74,12 +76,12 @@ class TaskListViewModelTest {
 
             taskListRepository.deleteTaskList(groceriesId)
 
-            assertThat(expectMostRecentItem()).isEqualTo(TaskListUiState.TaskListDeleted)
+            assertThat(expectMostRecentItem()).isEqualTo(TaskListUiState.TaskListMissing)
         }
     }
 
     @Test
-    fun `checking a task marks it completed and unchecking marks it not completed`() = runTest {
+    fun `marking a task completed and then not completed stores both`() = runTest {
         val groceriesId = taskListRepository.createTaskList(name = "Groceries")
         val milkId = taskRepository.createTask(title = "Milk", listId = groceriesId)
         val viewModel = newViewModel(groceriesId)
@@ -176,7 +178,32 @@ class TaskListViewModelTest {
         assertThat(taskRepository.currentTasks.map { it.title }).containsExactly("Oat milk")
     }
 
-    private fun newViewModel(taskListId: Long) = TaskListViewModel(taskListId, taskRepository, taskListRepository)
+    @Test
+    fun `an open new task dialog is reopened after process death, and a closed one stays closed`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        newViewModel(groceriesId).openNewTaskDialog()
+
+        val restoredViewModel = newViewModel(groceriesId)
+        assertThat(restoredViewModel.newTaskDialog.value)
+            .isEqualTo(NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false))
+
+        restoredViewModel.closeNewTaskDialog()
+        assertThat(newViewModel(groceriesId).newTaskDialog.value).isNull()
+    }
+
+    @Test
+    fun `a saved task leaves the dialog closed after process death`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val viewModel = newViewModel(groceriesId)
+        viewModel.openNewTaskDialog()
+
+        viewModel.createTask("Oat milk")
+
+        assertThat(newViewModel(groceriesId).newTaskDialog.value).isNull()
+    }
+
+    private fun newViewModel(taskListId: Long) =
+        TaskListViewModel(taskListId, taskRepository, taskListRepository, savedStateHandle)
 
     private suspend fun ReceiveTurbine<TaskListUiState>.awaitLoadedUiModel(): TaskListUiModel {
         var uiState = awaitItem()

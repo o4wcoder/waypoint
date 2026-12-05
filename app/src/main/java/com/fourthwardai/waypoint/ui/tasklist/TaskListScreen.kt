@@ -47,22 +47,23 @@ import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 @Composable
 fun TaskListScreen(
     taskListId: Long,
-    onBackClick: () -> Unit,
+    /** Called for the back button, and when the list turns out to be missing. */
+    onCloseRequested: () -> Unit,
     viewModel: TaskListViewModel = hiltViewModel<TaskListViewModel, TaskListViewModel.Factory>(
         creationCallback = { factory -> factory.create(taskListId) },
     ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val newTaskDialog by viewModel.newTaskDialog.collectAsStateWithLifecycle()
-    val currentOnBackClick by rememberUpdatedState(onBackClick)
+    val currentOnCloseRequested by rememberUpdatedState(onCloseRequested)
 
     LaunchedEffect(uiState) {
-        if (uiState == TaskListUiState.TaskListDeleted) currentOnBackClick()
+        if (uiState == TaskListUiState.TaskListMissing) currentOnCloseRequested()
     }
 
     TaskListContent(
         uiModel = (uiState as? TaskListUiState.Loaded)?.uiModel,
-        onBackClick = onBackClick,
+        onBackClick = onCloseRequested,
         onTaskCompletedChange = viewModel::setTaskCompleted,
         onAddTaskClick = viewModel::openNewTaskDialog,
     )
@@ -116,7 +117,11 @@ fun TaskListContent(
         },
     ) { scaffoldPadding ->
         uiModel?.let {
-            TaskRows(tasks = it.tasks, scaffoldPadding = scaffoldPadding, onTaskCompletedChange = onTaskCompletedChange)
+            TaskRowsOrEmptyMessage(
+                tasks = it.tasks,
+                scaffoldPadding = scaffoldPadding,
+                onTaskCompletedChange = onTaskCompletedChange,
+            )
         }
     }
 }
@@ -146,7 +151,7 @@ private fun TaskListHeader(listName: String?, onBackClick: () -> Unit, modifier:
 }
 
 @Composable
-private fun TaskRows(
+private fun TaskRowsOrEmptyMessage(
     tasks: List<TaskRowUiModel>?,
     scaffoldPadding: PaddingValues,
     onTaskCompletedChange: (taskId: Long, isCompleted: Boolean) -> Unit,

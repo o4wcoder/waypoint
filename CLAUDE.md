@@ -32,7 +32,7 @@ Planned package layout inside `app/src/main/java/com/fourthwardai/waypoint/`:
 - Hilt on KSP (never kapt)
 - Room for storage, DataStore for preferences
 - Coroutines and Flow
-- Navigation 3: `ui/WaypointNavDisplay` holds the back stack of `@Serializable` `NavKey` destinations, and scopes each screen's ViewModel to its entry. Screens that need an id take it through an assisted-inject ViewModel factory.
+- Navigation 3: `ui/WaypointNavigation` holds the back stack of `@Serializable` `NavKey` destinations, and scopes each screen's ViewModel to its entry. Screens that need an id take it through an assisted-inject ViewModel factory.
 - Tests: JUnit 4, Robolectric, MockK, AssertK, kotlinx-coroutines-test, Turbine
 
 Add every dependency and plugin through `gradle/libs.versions.toml`, never as an inline coordinate.

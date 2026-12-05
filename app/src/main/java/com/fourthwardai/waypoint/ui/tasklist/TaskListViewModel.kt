@@ -1,5 +1,6 @@
 package com.fourthwardai.waypoint.ui.tasklist
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fourthwardai.waypoint.domain.Task
@@ -25,13 +26,14 @@ class TaskListViewModel @AssistedInject constructor(
     @Assisted private val taskListId: Long,
     private val taskRepository: TaskRepository,
     taskListRepository: TaskListRepository,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val uiState: StateFlow<TaskListUiState> = combine(
         taskListRepository.observeTaskList(taskListId),
         taskRepository.observeTasksInList(taskListId),
     ) { taskList, tasks ->
         if (taskList == null) {
-            TaskListUiState.TaskListDeleted
+            TaskListUiState.TaskListMissing
         } else {
             TaskListUiState.Loaded(
                 TaskListUiModel(
@@ -42,7 +44,13 @@ class TaskListViewModel @AssistedInject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TaskListUiState.Loading)
 
-    private val mutableNewTaskDialog = MutableStateFlow<NewTaskDialogUiModel?>(null)
+    /**
+     * Reopened after process death if it was open, so the dialog's saveable draft has somewhere to restore into.
+     * A save that was running when the process died is lost, so the dialog comes back ready to save again.
+     */
+    private val mutableNewTaskDialog = MutableStateFlow(
+        if (savedStateHandle.get<Boolean>(IS_NEW_TASK_DIALOG_OPEN_KEY) == true) readyNewTaskDialog() else null,
+    )
 
     /** Null while the New task dialog is closed. */
     val newTaskDialog: StateFlow<NewTaskDialogUiModel?> = mutableNewTaskDialog.asStateFlow()
@@ -60,13 +68,13 @@ class TaskListViewModel @AssistedInject constructor(
     }
 
     fun openNewTaskDialog() {
-        mutableNewTaskDialog.value = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false)
+        showNewTaskDialog(readyNewTaskDialog())
     }
 
     /** Ignored while a save is running, so the save can't close or show its error on a dialog opened after it. */
     fun closeNewTaskDialog() {
         if (mutableNewTaskDialog.value?.isSaving == true) return
-        mutableNewTaskDialog.value = null
+        showNewTaskDialog(null)
     }
 
     /**
@@ -81,7 +89,7 @@ class TaskListViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 taskRepository.createTask(title = trimmedTitle, listId = taskListId)
-                mutableNewTaskDialog.value = null
+                showNewTaskDialog(null)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -90,6 +98,13 @@ class TaskListViewModel @AssistedInject constructor(
             }
         }
     }
+
+    private fun showNewTaskDialog(dialog: NewTaskDialogUiModel?) {
+        mutableNewTaskDialog.value = dialog
+        savedStateHandle[IS_NEW_TASK_DIALOG_OPEN_KEY] = dialog != null
+    }
+
+    private fun readyNewTaskDialog() = NewTaskDialogUiModel(isSaving = false, hasSaveFailed = false)
 
     private fun Task.toRowUiModel() = TaskRowUiModel(id = id, title = title, isCompleted = isCompleted)
 
@@ -100,5 +115,6 @@ class TaskListViewModel @AssistedInject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val IS_NEW_TASK_DIALOG_OPEN_KEY = "isNewTaskDialogOpen"
     }
 }
