@@ -8,6 +8,9 @@ interface TaskRepository {
 
     fun observeTask(taskId: Long): Flow<Task?>
 
+    /** The tasks in one list: those not yet completed first, then by due date with undated last, then oldest first. */
+    fun observeTasksInList(taskListId: Long): Flow<List<Task>>
+
     /** The number of tasks not yet completed, across the Inbox and every list. */
     fun observeRemainingTaskCount(): Flow<Int>
 

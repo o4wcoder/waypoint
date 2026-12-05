@@ -17,6 +17,15 @@ interface TaskDao {
     )
     fun observeTasks(): Flow<List<TaskEntity>>
 
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE list_id = :taskListId
+        ORDER BY is_completed ASC, due_date IS NULL ASC, due_date ASC, created_at_millis ASC
+        """,
+    )
+    fun observeTasksInList(taskListId: Long): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE id = :taskId")
     fun observeTask(taskId: Long): Flow<TaskEntity?>
 

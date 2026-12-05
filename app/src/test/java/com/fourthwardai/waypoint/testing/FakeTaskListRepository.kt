@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /** Counts remaining tasks from [taskRepository], as Room joins the two tables. */
@@ -34,6 +35,15 @@ class FakeTaskListRepository(
                 )
             }
         }
+
+    override fun observeTaskList(taskListId: Long): Flow<TaskList?> =
+        taskLists.map { lists -> lists.find { it.id == taskListId } }
+
+    /** Removes the list and its tasks, as Room's cascading foreign key does. */
+    fun deleteTaskList(taskListId: Long) {
+        taskLists.update { lists -> lists.filterNot { it.id == taskListId } }
+        taskRepository.deleteTasksInList(taskListId)
+    }
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         require(name.isNotBlank()) { "List name must not be blank" }

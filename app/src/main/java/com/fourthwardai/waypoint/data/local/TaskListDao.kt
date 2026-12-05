@@ -18,6 +18,9 @@ interface TaskListDao {
     )
     fun observeTaskListsWithRemainingCounts(): Flow<List<TaskListWithRemainingCount>>
 
+    @Query("SELECT * FROM task_lists WHERE id = :taskListId")
+    fun observeTaskList(taskListId: Long): Flow<TaskListEntity?>
+
     @Insert
     suspend fun insertTaskList(taskList: TaskListEntity): Long
 

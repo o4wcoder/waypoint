@@ -32,6 +32,7 @@ Planned package layout inside `app/src/main/java/com/fourthwardai/waypoint/`:
 - Hilt on KSP (never kapt)
 - Room for storage, DataStore for preferences
 - Coroutines and Flow
+- Navigation 3: `ui/WaypointNavigation` holds the back stack of `@Serializable` `NavKey` destinations, and scopes each screen's ViewModel to its entry. Screens that need an id take it through an assisted-inject ViewModel factory.
 - Tests: JUnit 4, Robolectric, MockK, AssertK, kotlinx-coroutines-test, Turbine
 
 Add every dependency and plugin through `gradle/libs.versions.toml`, never as an inline coordinate.
@@ -107,6 +108,7 @@ Waypoint terms. Use these, and only for these meanings. Add a term in the same P
 - **Inbox**: tasks that aren't in any list (`listId == null`). Always shown; not a stored list.
 - **Today**: tasks not yet completed that are due today or overdue, from any list. Always shown; not a stored list.
 - **Home**: the first screen. Shows Inbox, Today and the user's lists, with totals, and creates new lists (`ui/home`, `HomeScreen`).
+- **Task list screen**: the screen showing one list's tasks, where the user completes them and adds new ones (`ui/tasklist`, `TaskListScreen`). Not "list details".
 - **Remaining**: not yet completed, as in "3 tasks remaining" (`remainingTaskCount`).
 - **Due date**: the date a task should be completed by. Optional. Stored as a date, not a timestamp.
 - **Theme preference**: the user's choice of System, Light or Dark appearance, stored in DataStore. Not "theme mode" or "night mode".

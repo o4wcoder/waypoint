@@ -3,11 +3,13 @@ package com.fourthwardai.waypoint.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
 import com.fourthwardai.waypoint.domain.TaskList
 import com.fourthwardai.waypoint.domain.TaskListIcon
@@ -93,6 +95,56 @@ class RoomTaskListRepositoryTest {
 
         assertThat(summaries.map { it.taskList.name to it.remainingTaskCount })
             .containsExactly("Groceries" to 1, "Reading" to 0)
+    }
+
+    @Test
+    fun `observed list is mapped with its icon, and emits null for a missing id`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries", icon = TaskListIcon.Shopping)
+
+        val taskList = taskListRepository.observeTaskList(groceriesId).first()
+
+        assertThat(taskList?.name).isEqualTo("Groceries")
+        assertThat(taskList?.icon).isEqualTo(TaskListIcon.Shopping)
+        assertThat(taskListRepository.observeTaskList(groceriesId + 1).first()).isNull()
+    }
+
+    @Test
+    fun `tasks in a list are only that list's, mapped to domain tasks`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        taskRepository.createTask(title = "Milk", listId = groceriesId)
+        taskRepository.createTask(title = "Call the plumber")
+
+        val tasks = taskRepository.observeTasksInList(groceriesId).first()
+
+        assertThat(tasks.map { it.title to it.listId }).containsExactly("Milk" to groceriesId)
+        assertThat(tasks.single().createdAt).isEqualTo(clock.currentInstant)
+    }
+
+    @Test
+    fun `a list's tasks are ordered by completion then due date, and reorder when one is completed`() = runTest {
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+        val readingId = taskListRepository.createTaskList(name = "Reading")
+        val milkId = taskRepository.createTask(
+            title = "Milk",
+            listId = groceriesId,
+            dueDate = LocalDate.of(2026, 12, 1),
+        )
+        taskRepository.createTask(title = "Eggs", listId = groceriesId)
+        taskRepository.createTask(title = "Bread", listId = groceriesId, dueDate = LocalDate.of(2026, 12, 3))
+        taskRepository.createTask(title = "Chapter 4", listId = readingId)
+        taskRepository.createTask(title = "Call the plumber")
+
+        taskRepository.observeTasksInList(groceriesId).test {
+            assertThat(awaitItem().map { it.title }).containsExactly("Milk", "Bread", "Eggs")
+
+            taskRepository.setTaskCompleted(milkId, isCompleted = true)
+
+            assertThat(awaitItem().map { it.title to it.isCompleted }).containsExactly(
+                "Bread" to false,
+                "Eggs" to false,
+                "Milk" to true,
+            )
+        }
     }
 
     @Test

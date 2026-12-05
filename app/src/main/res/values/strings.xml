@@ -24,4 +24,14 @@
     <string name="new_list_dialog_cancel">Cancel</string>
     <string name="new_list_dialog_add">Add</string>
     <string name="new_list_dialog_save_failed">Couldn\'t save the list. Try again.</string>
+
+    <string name="task_list_back">Back to lists</string>
+    <string name="task_list_add_task">Add task</string>
+    <string name="task_list_no_tasks">No tasks yet</string>
+
+    <string name="new_task_dialog_title">New task</string>
+    <string name="new_task_dialog_title_placeholder">Write a task</string>
+    <string name="new_task_dialog_cancel">Cancel</string>
+    <string name="new_task_dialog_add">Add</string>
+    <string name="new_task_dialog_save_failed">Couldn\'t save the task. Try again.</string>
 </resources>

@@ -1,21 +1,13 @@
 package com.fourthwardai.waypoint.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,21 +16,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.fourthwardai.waypoint.R
 import com.fourthwardai.waypoint.domain.TaskList
+import com.fourthwardai.waypoint.ui.components.DialogCancelAndConfirmButtons
+import com.fourthwardai.waypoint.ui.components.WaypointDialogSurface
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 
@@ -68,65 +58,22 @@ private fun NewListDialogContent(
     var listName by rememberSaveable { mutableStateOf("") }
     val canAdd = listName.isNotBlank() && !uiModel.isSaving
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = DialogShadowElevation,
-    ) {
-        Column(
-            modifier = Modifier.padding(WaypointSpacing.gutterXl),
-            verticalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterLg),
-        ) {
-            Text(
-                text = stringResource(R.string.new_list_dialog_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            ListNameField(
-                listName = listName,
-                isSaving = uiModel.isSaving,
-                hasSaveFailed = uiModel.hasSaveFailed,
-                onListNameChange = { listName = it.truncatedToListNameLimit() },
-                onDone = { if (canAdd) onListNameSubmitted(listName.trim()) },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(WaypointSpacing.gutterSm, Alignment.End),
-            ) {
-                Button(
-                    onClick = onCancelClick,
-                    enabled = !uiModel.isSaving,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    contentPadding = PaddingValues(
-                        horizontal = WaypointSpacing.gutterLg,
-                        vertical = WaypointSpacing.gutterSm,
-                    ),
-                ) {
-                    Text(stringResource(R.string.new_list_dialog_cancel), style = MaterialTheme.typography.labelLarge)
-                }
-                Button(
-                    onClick = { onListNameSubmitted(listName.trim()) },
-                    enabled = canAdd,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    contentPadding = PaddingValues(
-                        horizontal = WaypointSpacing.gutterXl,
-                        vertical = WaypointSpacing.gutterSm,
-                    ),
-                ) {
-                    Text(stringResource(R.string.new_list_dialog_add), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
+    WaypointDialogSurface(title = stringResource(R.string.new_list_dialog_title)) {
+        ListNameField(
+            listName = listName,
+            isSaving = uiModel.isSaving,
+            hasSaveFailed = uiModel.hasSaveFailed,
+            onListNameChange = { listName = it.truncatedToListNameLimit() },
+            onDone = { if (canAdd) onListNameSubmitted(listName.trim()) },
+        )
+        DialogCancelAndConfirmButtons(
+            cancelLabel = stringResource(R.string.new_list_dialog_cancel),
+            confirmLabel = stringResource(R.string.new_list_dialog_add),
+            isCancelEnabled = !uiModel.isSaving,
+            isConfirmEnabled = canAdd,
+            onCancelClick = onCancelClick,
+            onConfirmClick = { onListNameSubmitted(listName.trim()) },
+        )
     }
 }
 
@@ -186,8 +133,6 @@ private fun String.truncatedToListNameLimit(): String {
     val endIndex = if (this[maxChars - 1].isHighSurrogate()) maxChars - 1 else maxChars
     return substring(0, endIndex)
 }
-
-private val DialogShadowElevation = 6.dp
 
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

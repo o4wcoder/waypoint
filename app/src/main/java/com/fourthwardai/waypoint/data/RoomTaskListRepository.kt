@@ -3,6 +3,7 @@ package com.fourthwardai.waypoint.data
 import com.fourthwardai.waypoint.data.local.TaskListDao
 import com.fourthwardai.waypoint.data.local.TaskListEntity
 import com.fourthwardai.waypoint.data.local.TaskListWithRemainingCount
+import com.fourthwardai.waypoint.data.local.toTaskList
 import com.fourthwardai.waypoint.data.local.toTaskListSummary
 import com.fourthwardai.waypoint.di.IoDispatcher
 import com.fourthwardai.waypoint.domain.TaskList
@@ -26,6 +27,10 @@ class RoomTaskListRepository @Inject constructor(
         taskListDao.observeTaskListsWithRemainingCounts()
             .map { taskLists -> taskLists.map(TaskListWithRemainingCount::toTaskListSummary) }
             .flowOn(ioDispatcher)
+
+    override fun observeTaskList(taskListId: Long): Flow<TaskList?> = taskListDao.observeTaskList(taskListId)
+        .map { it?.toTaskList() }
+        .flowOn(ioDispatcher)
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         val trimmedName = name.trim()
