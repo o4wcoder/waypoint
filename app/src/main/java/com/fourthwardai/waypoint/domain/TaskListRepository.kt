@@ -10,6 +10,12 @@ interface TaskListRepository {
     fun observeTaskList(taskListId: Long): Flow<TaskList?>
 
     /**
+     * Returns the list named [name], ignoring case and spaces at either end, or null when there's none. If several
+     * lists share the name, returns the oldest.
+     */
+    suspend fun findTaskListByName(name: String): TaskList?
+
+    /**
      * Returns the new list's id. Throws [IllegalArgumentException] for a blank name or one longer than
      * [TaskList.MAX_NAME_LENGTH_CHARS] after trimming.
      */
