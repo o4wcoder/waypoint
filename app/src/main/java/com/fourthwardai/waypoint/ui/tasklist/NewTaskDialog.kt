@@ -26,10 +26,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.fourthwardai.waypoint.R
+import com.fourthwardai.waypoint.domain.Task
 import com.fourthwardai.waypoint.ui.components.DialogCancelAndConfirmButtons
 import com.fourthwardai.waypoint.ui.components.WaypointDialogSurface
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
+import com.fourthwardai.waypoint.ui.truncatedToChars
 
 @Composable
 fun NewTaskDialog(onTaskTitleSubmitted: (taskTitle: String) -> Unit, onDismiss: () -> Unit) {
@@ -48,7 +50,9 @@ private fun NewTaskDialogContent(onTaskTitleSubmitted: (taskTitle: String) -> Un
     WaypointDialogSurface(title = stringResource(R.string.new_task_dialog_title)) {
         TaskTitleField(
             taskTitle = taskTitle,
-            onTaskTitleChange = { taskTitle = it.withLineBreaksAsSpaces() },
+            onTaskTitleChange = {
+                taskTitle = it.withLineBreaksAsSpaces().truncatedToChars(Task.MAX_TITLE_LENGTH_CHARS)
+            },
             onDone = { if (canAdd) onTaskTitleSubmitted(taskTitle.trim()) },
         )
         DialogCancelAndConfirmButtons(

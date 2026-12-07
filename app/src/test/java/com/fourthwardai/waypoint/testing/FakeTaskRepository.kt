@@ -1,5 +1,7 @@
 package com.fourthwardai.waypoint.testing
 
+import com.fourthwardai.waypoint.data.trimmedTaskNotes
+import com.fourthwardai.waypoint.data.trimmedTaskTitle
 import com.fourthwardai.waypoint.domain.Task
 import com.fourthwardai.waypoint.domain.TaskRepository
 import java.time.Clock
@@ -55,14 +57,15 @@ class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskReposi
     }
 
     override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?, listId: Long?): Long {
-        require(title.isNotBlank()) { "Task title must not be blank" }
+        val trimmedTitle = title.trimmedTaskTitle()
+        val trimmedNotes = notes.trimmedTaskNotes()
         taskCreationGate?.await()
         check(!shouldFailToCreateTask) { "Simulated insert failure" }
         val now = clock.instant()
         val task = Task(
             id = ++lastTaskId,
-            title = title.trim(),
-            notes = notes?.trim()?.ifEmpty { null },
+            title = trimmedTitle,
+            notes = trimmedNotes,
             isCompleted = false,
             dueDate = dueDate,
             createdAt = now,
@@ -74,11 +77,12 @@ class FakeTaskRepository(private val clock: Clock = MutableClock()) : TaskReposi
     }
 
     override suspend fun saveTaskChanges(task: Task): Boolean {
-        require(task.title.isNotBlank()) { "Task title must not be blank" }
+        val trimmedTitle = task.title.trimmedTaskTitle()
+        val trimmedNotes = task.notes.trimmedTaskNotes()
         return replaceTask(task.id) {
             task.copy(
-                title = task.title.trim(),
-                notes = task.notes?.trim()?.ifEmpty { null },
+                title = trimmedTitle,
+                notes = trimmedNotes,
                 updatedAt = clock.instant(),
             )
         }

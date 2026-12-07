@@ -5,6 +5,7 @@ import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.domain.TaskListRepository
 import com.fourthwardai.waypoint.domain.TaskListSummary
 import java.time.Clock
+import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,14 @@ class FakeTaskListRepository(
 
     override fun observeTaskList(taskListId: Long): Flow<TaskList?> =
         taskLists.map { lists -> lists.find { it.id == taskListId } }
+
+    override suspend fun findTaskListByName(name: String): TaskList? {
+        val searchedName = name.trim().lowercase(Locale.ROOT)
+        if (searchedName.isEmpty()) return null
+        return taskLists.value
+            .sortedWith(compareBy<TaskList> { it.createdAt }.thenBy { it.id })
+            .firstOrNull { it.name.lowercase(Locale.ROOT) == searchedName }
+    }
 
     /** When true, [deleteTaskList] throws as Room does when the delete fails. */
     var shouldFailToDeleteTaskList = false

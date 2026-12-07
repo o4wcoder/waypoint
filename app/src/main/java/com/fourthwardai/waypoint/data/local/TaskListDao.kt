@@ -21,6 +21,9 @@ interface TaskListDao {
     @Query("SELECT * FROM task_lists WHERE id = :taskListId")
     fun observeTaskList(taskListId: Long): Flow<TaskListEntity?>
 
+    @Query("SELECT * FROM task_lists ORDER BY created_at_millis ASC, id ASC")
+    suspend fun getTaskLists(): List<TaskListEntity>
+
     @Insert
     suspend fun insertTaskList(taskList: TaskListEntity): Long
 

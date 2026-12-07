@@ -13,6 +13,7 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fourthwardai.waypoint.data.local.WaypointDatabase
+import com.fourthwardai.waypoint.domain.Task
 import com.fourthwardai.waypoint.testing.MutableClock
 import java.time.Duration
 import java.time.LocalDate
@@ -64,6 +65,42 @@ class RoomTaskRepositoryTest {
     @Test
     fun `blank title is rejected`() = runTest {
         assertFailure { repository.createTask(title = "   ") }.isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `title at the limit is kept, ignoring surrounding spaces`() = runTest {
+        val longestTitle = "a".repeat(Task.MAX_TITLE_LENGTH_CHARS)
+
+        val taskId = repository.createTask(title = "  $longestTitle ")
+
+        assertThat(repository.observeTask(taskId).first()!!.title).isEqualTo(longestTitle)
+    }
+
+    @Test
+    fun `title longer than the limit is rejected`() = runTest {
+        val tooLongTitle = "a".repeat(Task.MAX_TITLE_LENGTH_CHARS + 1)
+
+        assertFailure { repository.createTask(title = tooLongTitle) }.isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `notes longer than the limit are rejected`() = runTest {
+        val tooLongNotes = "a".repeat(Task.MAX_NOTES_LENGTH_CHARS + 1)
+
+        assertFailure { repository.createTask(title = "Plan the trip", notes = tooLongNotes) }
+            .isInstanceOf(IllegalArgumentException::class)
+    }
+
+    @Test
+    fun `saving a title longer than the limit is rejected and keeps the stored title`() = runTest {
+        val taskId = repository.createTask(title = "Draft")
+        val createdTask = repository.observeTask(taskId).first()!!
+
+        assertFailure {
+            repository.saveTaskChanges(createdTask.copy(title = "a".repeat(Task.MAX_TITLE_LENGTH_CHARS + 1)))
+        }
+            .isInstanceOf(IllegalArgumentException::class)
+        assertThat(repository.observeTask(taskId).first()!!.title).isEqualTo("Draft")
     }
 
     @Test

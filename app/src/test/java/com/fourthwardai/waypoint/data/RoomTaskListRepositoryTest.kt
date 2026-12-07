@@ -195,4 +195,29 @@ class RoomTaskListRepositoryTest {
         assertThat(taskRepository.observeRemainingInboxTaskCount().first()).isEqualTo(1)
         assertThat(taskRepository.observeRemainingTaskCount().first()).isEqualTo(2)
     }
+
+    @Test
+    fun `a list is found by name, ignoring case and surrounding spaces`() = runTest {
+        taskListRepository.createTaskList(name = "Reading")
+        val groceriesId = taskListRepository.createTaskList(name = "Groceries")
+
+        assertThat(taskListRepository.findTaskListByName("  gROCERIES ")?.id).isEqualTo(groceriesId)
+    }
+
+    @Test
+    fun `no list is found for a name that doesn't exist or is blank`() = runTest {
+        taskListRepository.createTaskList(name = "Groceries")
+
+        assertThat(taskListRepository.findTaskListByName("Grocery")).isNull()
+        assertThat(taskListRepository.findTaskListByName(" ")).isNull()
+    }
+
+    @Test
+    fun `the oldest list is found when several share a name`() = runTest {
+        val oldestId = taskListRepository.createTaskList(name = "Groceries")
+        clock.advanceBy(Duration.ofMinutes(1))
+        taskListRepository.createTaskList(name = "groceries")
+
+        assertThat(taskListRepository.findTaskListByName("Groceries")?.id).isEqualTo(oldestId)
+    }
 }

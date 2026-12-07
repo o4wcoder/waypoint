@@ -59,6 +59,14 @@ class TaskListDaoTest {
     }
 
     @Test
+    fun `all lists are read oldest first`() = runTest {
+        taskListDao.insertTaskList(newTaskList(name = "Reading", createdAtMillis = 2))
+        taskListDao.insertTaskList(newTaskList(name = "Groceries", createdAtMillis = 1))
+
+        assertThat(taskListDao.getTaskLists().map { it.name }).containsExactly("Groceries", "Reading")
+    }
+
+    @Test
     fun `deleting a list deletes its tasks`() = runTest {
         val groceriesId = taskListDao.insertTaskList(newTaskList(name = "Groceries"))
         taskDao.insertTask(newTask(title = "Milk", listId = groceriesId))

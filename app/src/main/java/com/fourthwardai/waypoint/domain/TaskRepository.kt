@@ -30,8 +30,9 @@ interface TaskRepository {
     fun observeRemainingTodayTaskCount(): Flow<Int>
 
     /**
-     * Returns the new task's id. A null [listId] puts the task in the Inbox.
-     * Throws [IllegalArgumentException] for a blank title.
+     * Returns the new task's id. A null [listId] puts the task in the Inbox. Throws [IllegalArgumentException] for a
+     * blank title, a title longer than [Task.MAX_TITLE_LENGTH_CHARS] or notes longer than
+     * [Task.MAX_NOTES_LENGTH_CHARS], after trimming.
      */
     suspend fun createTask(
         title: String,
@@ -40,7 +41,10 @@ interface TaskRepository {
         listId: Long? = null,
     ): Long
 
-    /** Saves title, notes and due date. Returns false when the task no longer exists. */
+    /**
+     * Saves title, notes and due date. Returns false when the task no longer exists. Throws [IllegalArgumentException]
+     * for the same titles and notes [createTask] rejects.
+     */
     suspend fun saveTaskChanges(task: Task): Boolean
 
     /** Returns false when the task no longer exists. */

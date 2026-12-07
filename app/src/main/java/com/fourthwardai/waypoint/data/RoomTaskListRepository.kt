@@ -11,6 +11,7 @@ import com.fourthwardai.waypoint.domain.TaskListIcon
 import com.fourthwardai.waypoint.domain.TaskListRepository
 import com.fourthwardai.waypoint.domain.TaskListSummary
 import java.time.Clock
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,14 @@ class RoomTaskListRepository @Inject constructor(
     override fun observeTaskList(taskListId: Long): Flow<TaskList?> = taskListDao.observeTaskList(taskListId)
         .map { it?.toTaskList() }
         .flowOn(ioDispatcher)
+
+    override suspend fun findTaskListByName(name: String): TaskList? {
+        val searchedName = name.trim().lowercase(Locale.ROOT)
+        if (searchedName.isEmpty()) return null
+        return withContext(ioDispatcher) {
+            taskListDao.getTaskLists().firstOrNull { it.name.lowercase(Locale.ROOT) == searchedName }?.toTaskList()
+        }
+    }
 
     override suspend fun createTaskList(name: String, icon: TaskListIcon): Long {
         val trimmedName = name.trim()
