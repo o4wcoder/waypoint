@@ -13,4 +13,12 @@ data class Task(
     val updatedAt: Instant,
     /** Null for a task in the Inbox. */
     val listId: Long? = null,
-)
+) {
+    companion object {
+        /** The longest title a task can have, in characters, after trimming. A title is a short line; details go in notes. */
+        const val MAX_TITLE_LENGTH_CHARS = 200
+
+        /** The longest notes a task can have, in characters, after trimming. */
+        const val MAX_NOTES_LENGTH_CHARS = 10_000
+    }
+}

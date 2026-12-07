@@ -31,6 +31,7 @@ import com.fourthwardai.waypoint.ui.components.DialogCancelAndConfirmButtons
 import com.fourthwardai.waypoint.ui.components.WaypointDialogSurface
 import com.fourthwardai.waypoint.ui.theme.WaypointSpacing
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
+import com.fourthwardai.waypoint.ui.truncatedToChars
 
 @Composable
 fun NewListDialog(
@@ -63,7 +64,7 @@ private fun NewListDialogContent(
             listName = listName,
             isSaving = uiModel.isSaving,
             hasSaveFailed = uiModel.hasSaveFailed,
-            onListNameChange = { listName = it.truncatedToListNameLimit() },
+            onListNameChange = { listName = it.truncatedToChars(TaskList.MAX_NAME_LENGTH_CHARS) },
             onDone = { if (canAdd) onListNameSubmitted(listName.trim()) },
         )
         DialogCancelAndConfirmButtons(
@@ -123,14 +124,6 @@ private fun ListNameField(
             .fillMaxWidth()
             .focusRequester(focusRequester),
     )
-}
-
-/** Caps the name at [TaskList.MAX_NAME_LENGTH_CHARS] without splitting an emoji's surrogate pair. */
-private fun String.truncatedToListNameLimit(): String {
-    val maxChars = TaskList.MAX_NAME_LENGTH_CHARS
-    if (length <= maxChars) return this
-    val endIndex = if (this[maxChars - 1].isHighSurrogate()) maxChars - 1 else maxChars
-    return substring(0, endIndex)
 }
 
 @Preview(showBackground = true)

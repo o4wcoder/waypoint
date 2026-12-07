@@ -56,14 +56,14 @@ class RoomTaskRepository @Inject constructor(
     }.flowOn(ioDispatcher)
 
     override suspend fun createTask(title: String, notes: String?, dueDate: LocalDate?, listId: Long?): Long {
-        val trimmedTitle = title.trim()
-        require(trimmedTitle.isNotEmpty()) { "Task title must not be blank" }
+        val trimmedTitle = title.trimmedTaskTitle()
+        val trimmedNotes = notes.trimmedTaskNotes()
         val nowMillis = clock.millis()
         return withContext(ioDispatcher) {
             taskDao.insertTask(
                 TaskEntity(
                     title = trimmedTitle,
-                    notes = notes?.trim()?.ifEmpty { null },
+                    notes = trimmedNotes,
                     dueDate = dueDate,
                     createdAtMillis = nowMillis,
                     updatedAtMillis = nowMillis,
@@ -74,11 +74,9 @@ class RoomTaskRepository @Inject constructor(
     }
 
     override suspend fun saveTaskChanges(task: Task): Boolean {
-        val trimmedTitle = task.title.trim()
-        require(trimmedTitle.isNotEmpty()) { "Task title must not be blank" }
         val editedTask = task.copy(
-            title = trimmedTitle,
-            notes = task.notes?.trim()?.ifEmpty { null },
+            title = task.title.trimmedTaskTitle(),
+            notes = task.notes.trimmedTaskNotes(),
             updatedAt = clock.instant(),
         )
         return withContext(ioDispatcher) { taskDao.saveTaskChanges(editedTask.toTaskEntity()) > 0 }
@@ -94,4 +92,23 @@ class RoomTaskRepository @Inject constructor(
     }
 
     override suspend fun deleteCompletedTasks(): Int = withContext(ioDispatcher) { taskDao.deleteCompletedTasks() }
+}
+
+/** Trims the title, and throws [IllegalArgumentException] when it's blank or too long. */
+internal fun String.trimmedTaskTitle(): String {
+    val trimmedTitle = trim()
+    require(trimmedTitle.isNotEmpty()) { "Task title must not be blank" }
+    require(trimmedTitle.length <= Task.MAX_TITLE_LENGTH_CHARS) {
+        "Task title must be at most ${Task.MAX_TITLE_LENGTH_CHARS} characters"
+    }
+    return trimmedTitle
+}
+
+/** Trims the notes to null when blank, and throws [IllegalArgumentException] when they're too long. */
+internal fun String?.trimmedTaskNotes(): String? {
+    val trimmedNotes = this?.trim()?.ifEmpty { null } ?: return null
+    require(trimmedNotes.length <= Task.MAX_NOTES_LENGTH_CHARS) {
+        "Task notes must be at most ${Task.MAX_NOTES_LENGTH_CHARS} characters"
+    }
+    return trimmedNotes
 }

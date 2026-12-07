@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import com.fourthwardai.waypoint.domain.Task
 import com.fourthwardai.waypoint.ui.theme.WaypointTheme
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +63,17 @@ class NewTaskDialogTest {
         composeRule.onNodeWithText("Add").performClick()
 
         assertThat(submittedTaskTitles).containsExactly("Oat milk and cold brew")
+    }
+
+    @Test
+    fun `typing stops at the task title limit`() {
+        val submittedTaskTitles = mutableListOf<String>()
+        showDialog(onTaskTitleSubmitted = { submittedTaskTitles += it })
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("a".repeat(Task.MAX_TITLE_LENGTH_CHARS + 5))
+        composeRule.onNodeWithText("Add").performClick()
+
+        assertThat(submittedTaskTitles).containsExactly("a".repeat(Task.MAX_TITLE_LENGTH_CHARS))
     }
 
     @Test

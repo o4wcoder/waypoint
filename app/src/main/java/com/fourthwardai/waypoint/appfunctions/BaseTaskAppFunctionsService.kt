@@ -33,8 +33,14 @@ data class CreateTaskParams(
     /** The name of the task list. */
     val taskList: String?,
 
-    /** The name of the task */
+    /**
+     * A short title for the task, at most 200 characters. Summarize a long request here, and put the details in
+     * notes.
+     */
     val taskName: String?,
+
+    /** Optional details for the task, at most 10,000 characters. */
+    val notes: String? = null,
 )
 
 @RequiresApi(36)
@@ -83,20 +89,38 @@ abstract class BaseTaskAppFunctionsService : AppFunctionService() {
     suspend fun createTask(createTaskParams: CreateTaskParams): AppFunctionTask {
         val task = createTaskParams.taskName?.takeIf { it.isNotBlank() }
             ?: throw AppFunctionInvalidArgumentException("A task needs a title that isn't blank")
+        if (task.trim().length > Task.MAX_TITLE_LENGTH_CHARS) {
+            throw AppFunctionInvalidArgumentException(
+                "A task title must be at most ${Task.MAX_TITLE_LENGTH_CHARS} characters. Summarize it in the title " +
+                    "and put the details in notes",
+            )
+        }
+        val notes = createTaskParams.notes
+        if (notes != null && notes.trim().length > Task.MAX_NOTES_LENGTH_CHARS) {
+            throw AppFunctionInvalidArgumentException(
+                "Task notes must be at most ${Task.MAX_NOTES_LENGTH_CHARS} characters",
+            )
+        }
 
         val taskList = createTaskParams.taskList
 
         // No task list provided. Put the new task in the Inbox list
         val id = if (taskList == null) {
-            taskRepository.createTask(title = task)
+            taskRepository.createTask(title = task, notes = notes)
         } else {
+            if (taskList.trim().length > TaskList.MAX_NAME_LENGTH_CHARS) {
+                throw AppFunctionInvalidArgumentException(
+                    "A task list name is at most ${TaskList.MAX_NAME_LENGTH_CHARS} characters",
+                )
+            }
+
             // find task list if it exists
             val taskList = taskListRepository.findTaskListByName(taskList) ?: throw AppFunctionElementNotFoundException(
                 "No task list is named \"$taskList\". Call getTaskLists to find the user's lists, then retry with " +
                     "one of their names",
             )
 
-            taskRepository.createTask(title = task, listId = taskList.id)
+            taskRepository.createTask(title = task, notes = notes, listId = taskList.id)
         }
 
         return taskRepository.observeTask(id).firstOrNull()?.toAppFunctionTask()
